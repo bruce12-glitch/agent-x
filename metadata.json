@@ -1,0 +1,6 @@
+{
+  "name": "DeepInference",
+  "description": "Production multi-agent systems, agentic RAG, and tool-calling copilots engineered to ship into your VPC with deterministic evals and full code ownership.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
