@@ -12,12 +12,14 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { USE_CASE_TABS, type UseCaseTabItem } from "../data/fireContent";
 import { computeScrambleFrame } from "../utils/fireEngine";
+import { AsciiCanvasField } from "./AsciiCanvasField";
 import {
   CurvyCorners,
   FULL_BLEED_FRAME,
   GridIntersectionConnectors,
   RevealBlock,
   SectionBeamDivider,
+  SectionIndexBand,
 } from "./FireGridChrome";
 
 const WORKFLOW_PIPE_STEPS: Record<UseCaseTabItem["id"], [string, string, string]> = {
@@ -157,20 +159,32 @@ export function UseCasesSection() {
       <div className={FULL_BLEED_FRAME}>
         <SectionBeamDivider delaySec={1.4} />
         <GridIntersectionConnectors position="bottom" />
+        <SectionIndexBand index="01" total="05" label="Selected work" />
 
-        {/* Clean Human Header */}
-        <RevealBlock className="border-b border-[var(--border-faint)] px-5 py-14 text-center sm:px-8 sm:py-16">
-          <h2
-            id="use-cases-heading"
-            className="text-balance text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
-          >
-            Selected <span className="text-[var(--heat-100)]">work</span>
-          </h2>
-          <p className="mx-auto mt-3.5 max-w-[580px] text-[15px] leading-[1.6] text-[#9A9A9A]">
-            The core systems we build and deploy most often. Click through each example to inspect
-            the input, tool calls, and verified output.
-          </p>
-        </RevealBlock>
+        {/* Clean Human Header with Firecrawl-style Radial ASCII Wave */}
+        <div className="relative overflow-hidden border-b border-[var(--border-faint)]">
+          <AsciiCanvasField mode="radial" className="opacity-70" />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 68% 72% at 50% 50%, rgba(10,10,10,0.82) 0%, rgba(10,10,10,0.25) 70%, rgba(10,10,10,0.88) 100%)",
+            }}
+            aria-hidden="true"
+          />
+          <RevealBlock className="relative z-10 px-5 py-14 text-center sm:px-8 sm:py-16">
+            <h2
+              id="use-cases-heading"
+              className="text-balance text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
+            >
+              Selected <span className="text-[var(--heat-100)]">work</span>
+            </h2>
+            <p className="mx-auto mt-3.5 max-w-[580px] text-[15px] leading-[1.6] text-[#9A9A9A]">
+              The core systems we build and deploy most often. Click through each example to inspect
+              the input, tool calls, and verified output.
+            </p>
+          </RevealBlock>
+        </div>
 
         {/* Full-Width 2-Column Interactive Showcase */}
         <div className="relative grid grid-cols-1 lg:grid-cols-12">
@@ -316,18 +330,40 @@ export function UseCasesSection() {
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
                       <div className="divide-y divide-[#1f1f1f] border border-[var(--border-faint)] bg-[var(--background-lighter)] md:col-span-7">
-                        {SEARCH_ROWS.map((row, idx) => (
-                          <motion.div
-                            key={row.label}
-                            initial={{ opacity: 0, x: -8 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.24, delay: idx * 0.04 }}
-                            className="flex items-center justify-between gap-3 px-4 py-3.5 text-[13.5px]"
-                          >
-                            <span className="text-[#A3A3A3]">{row.label}</span>
-                            <CountUpValue target={row.countNum} unit={row.unit} />
-                          </motion.div>
-                        ))}
+                        {SEARCH_ROWS.map((row, idx) => {
+                          const ratio = Math.min(1, row.countNum / 22);
+                          return (
+                            <motion.div
+                              key={row.label}
+                              initial={{ opacity: 0, x: -8 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ duration: 0.24, delay: idx * 0.05 }}
+                              className="px-4 py-3.5 text-[13.5px]"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-[#A3A3A3]">{row.label}</span>
+                                <CountUpValue target={row.countNum} unit={row.unit} />
+                              </div>
+                              <div
+                                className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-[#1C1C1C]"
+                                aria-hidden="true"
+                              >
+                                <motion.div
+                                  initial={{ scaleX: 0 }}
+                                  animate={{ scaleX: ratio }}
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 180,
+                                    damping: 24,
+                                    delay: 0.08 + idx * 0.06,
+                                  }}
+                                  style={{ transformOrigin: "left" }}
+                                  className="h-full w-full rounded-full bg-gradient-to-r from-[var(--heat-100)] to-[#FF8A54]"
+                                />
+                              </div>
+                            </motion.div>
+                          );
+                        })}
                       </div>
 
                       <motion.div

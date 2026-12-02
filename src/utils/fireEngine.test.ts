@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   computeActiveSection,
+  computeAsciiWaveIntensity,
   computeFloatingDragBounds,
   computeScrambleFrame,
   computeScrollProgress,
   computeTokenReduction,
+  computeTypewriterFrame,
   resolveHeroMatrixTile,
   runAgentPromptSimulation,
   shouldTriggerFabClick,
@@ -126,4 +128,22 @@ test("resolveHeroMatrixTile returns curated glyphs, hover overrides, neighbor hi
   assert.equal(rippleHit.isRippleHit, true);
   assert.equal(rippleHit.variant, "waveform");
 });
+
+test("computeAsciiWaveIntensity and computeTypewriterFrame stay bounded and deterministic", () => {
+  const emberBottom = computeAsciiWaveIntensity(2, 19, 40, 20, 1.2, "ember");
+  const emberTop = computeAsciiWaveIntensity(20, 0, 40, 20, 1.2, "ember");
+  assert.ok(emberBottom >= 0 && emberBottom <= 1);
+  assert.equal(emberTop, 0);
+
+  const radialRing = computeAsciiWaveIntensity(12, 10, 40, 20, 2.5, "radial");
+  assert.ok(radialRing >= 0 && radialRing <= 1);
+  assert.equal(computeAsciiWaveIntensity(0, 0, 0, 10, 1, "radial"), 0);
+
+  const phrases = ["Check MSA clauses", "Watch Stripe diffs"];
+  assert.equal(computeTypewriterFrame(phrases, 0), "");
+  assert.equal(computeTypewriterFrame(phrases, 5), "Check");
+  assert.equal(computeTypewriterFrame(phrases, phrases[0].length), "Check MSA clauses");
+  assert.equal(computeTypewriterFrame([], 10), "");
+});
+
 

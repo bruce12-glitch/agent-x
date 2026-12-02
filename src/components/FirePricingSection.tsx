@@ -1,12 +1,14 @@
 import { ArrowRight, Check } from "lucide-react";
 import { motion } from "motion/react";
 import { SERVICE_TIERS, type ServiceTier } from "../data/siteContent";
+import { AsciiCanvasField } from "./AsciiCanvasField";
 import {
   CurvyCorners,
   FULL_BLEED_FRAME,
   GridIntersectionConnectors,
   RevealBlock,
   SectionBeamDivider,
+  SectionIndexBand,
   SpotlightSurface,
 } from "./FireGridChrome";
 
@@ -24,19 +26,31 @@ export function FirePricingSection({ onSelectTier }: FirePricingSectionProps) {
       <div className={FULL_BLEED_FRAME}>
         <SectionBeamDivider delaySec={1.9} />
         <GridIntersectionConnectors position="bottom" />
+        <SectionIndexBand index="04" total="05" label="Fixed-scope tiers" />
 
-        {/* Header */}
-        <RevealBlock className="border-b border-[var(--border-faint)] px-5 py-14 text-center sm:px-8 sm:py-16">
-          <h2
-            id="pricing-heading"
-            className="text-balance text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
-          >
-            Fixed-scope <span className="text-[var(--heat-100)]">tiers</span>
-          </h2>
-          <p className="mx-auto mt-3.5 max-w-[560px] text-[15px] leading-[1.6] text-[#9A9A9A]">
-            Clear timelines, explicit scope boundaries, and working code handed over to your team.
-          </p>
-        </RevealBlock>
+        {/* Header with Firecrawl-style Radial ASCII Wave */}
+        <div className="relative overflow-hidden border-b border-[var(--border-faint)]">
+          <AsciiCanvasField mode="radial" className="opacity-70" />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 68% 72% at 50% 50%, rgba(10,10,10,0.82) 0%, rgba(10,10,10,0.25) 70%, rgba(10,10,10,0.88) 100%)",
+            }}
+            aria-hidden="true"
+          />
+          <RevealBlock className="relative z-10 px-5 py-14 text-center sm:px-8 sm:py-16">
+            <h2
+              id="pricing-heading"
+              className="text-balance text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
+            >
+              Fixed-scope <span className="text-[var(--heat-100)]">tiers</span>
+            </h2>
+            <p className="mx-auto mt-3.5 max-w-[560px] text-[15px] leading-[1.6] text-[#9A9A9A]">
+              Clear timelines, explicit scope boundaries, and working code handed over to your team.
+            </p>
+          </RevealBlock>
+        </div>
 
         {/* Full-Width 3-Column Pricing Grid */}
         <div className="relative grid grid-cols-1 lg:grid-cols-3">

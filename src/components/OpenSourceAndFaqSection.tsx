@@ -2,12 +2,14 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { CATEGORIZED_FAQS, DELIVERY_PHASES } from "../data/fireContent";
+import { AsciiCanvasField } from "./AsciiCanvasField";
 import {
   CurvyCorners,
   FULL_BLEED_FRAME,
   GridIntersectionConnectors,
   RevealBlock,
   SectionBeamDivider,
+  SectionIndexBand,
 } from "./FireGridChrome";
 
 export function OpenSourceAndFaqSection() {
@@ -20,10 +22,12 @@ export function OpenSourceAndFaqSection() {
         className="border-b border-[var(--border-faint)] bg-[var(--background-base)]"
         aria-labelledby="delivery-process-heading"
       >
-        <div className={`${FULL_BLEED_FRAME} px-5 py-14 sm:px-8 sm:py-16`}>
+        <div className={FULL_BLEED_FRAME}>
           <SectionBeamDivider delaySec={2.8} />
           <GridIntersectionConnectors position="bottom" />
+          <SectionIndexBand index="05" total="05" label="Handoff & FAQ" />
 
+          <div className="px-5 py-14 sm:px-8 sm:py-16">
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
             <RevealBlock className="lg:col-span-4">
               <h2
@@ -72,6 +76,7 @@ export function OpenSourceAndFaqSection() {
               </div>
             </RevealBlock>
           </div>
+          </div>
         </div>
       </section>
 
@@ -85,10 +90,19 @@ export function OpenSourceAndFaqSection() {
           <SectionBeamDivider delaySec={0.8} />
           <GridIntersectionConnectors position="bottom" />
 
-          <div className="border-b border-[var(--border-faint)] px-5 py-12 sm:px-8">
+          <div className="relative overflow-hidden border-b border-[var(--border-faint)] px-5 py-12 sm:px-8">
+            <AsciiCanvasField mode="radial" className="opacity-55" />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(90deg, rgba(10,10,10,0.88) 0%, rgba(10,10,10,0.45) 55%, rgba(10,10,10,0.75) 100%)",
+              }}
+              aria-hidden="true"
+            />
             <h2
               id="faq-heading"
-              className="text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.15] font-semibold tracking-[-0.03em] text-white"
+              className="relative z-10 text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.15] font-semibold tracking-[-0.03em] text-white"
             >
               Questions founders ask
             </h2>

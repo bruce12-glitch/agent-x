@@ -412,3 +412,75 @@ export function resolveHeroMatrixTile(
   };
 }
 
+/**
+ * Pure deterministic field evaluator for the Firecrawl-style animated ASCII canvas.
+ * Returns normalized intensity in [0, 1] for a given grid cell and time value.
+ */
+export function computeAsciiWaveIntensity(
+  col: number,
+  row: number,
+  cols: number,
+  rows: number,
+  time: number,
+  mode: "ember" | "radial",
+): number {
+  if (cols <= 0 || rows <= 0 || !Number.isFinite(time)) {
+    return 0;
+  }
+  const nx = col / Math.max(1, cols - 1);
+  const ny = row / Math.max(1, rows - 1);
+
+  if (mode === "ember") {
+    // Rising ember curtain strongest along bottom and edges, fading toward top center
+    const verticalWeight = Math.pow(ny, 1.35);
+    const waveA = Math.sin(nx * 10.5 + time * 1.45 + ny * 3.2);
+    const waveB = Math.cos(nx * 18.0 - time * 1.9 + ny * 5.0);
+    const combined = (waveA * 0.6 + waveB * 0.4 + 1) * 0.5;
+    const edgeLift = 0.42 + 0.58 * Math.abs(nx - 0.5) * 2;
+    return Math.max(0, Math.min(1, combined * verticalWeight * edgeLift));
+  }
+
+  // Concentric expanding radial wave behind section headers
+  const dx = (nx - 0.5) * 2.1;
+  const dy = (ny - 0.52) * 1.45;
+  const dist = Math.hypot(dx, dy);
+  const ring = (Math.sin(dist * 11.5 - time * 1.85) + 1) * 0.5;
+  const envelope = Math.exp(-Math.pow((dist - 0.62) * 1.75, 2));
+  return Math.max(0, Math.min(1, ring * envelope));
+}
+
+/**
+ * Computes deterministic cycling typewriter text for an array of sample prompts.
+ */
+export function computeTypewriterFrame(phrases: readonly string[], tick: number): string {
+  if (phrases.length === 0 || !Number.isFinite(tick)) {
+    return "";
+  }
+  const holdSteps = 18;
+  const pauseSteps = 5;
+  const segments = phrases.map((p) => p.length + holdSteps + Math.ceil(p.length / 2) + pauseSteps);
+  const totalCycle = segments.reduce((sum, s) => sum + s, 0);
+  if (totalCycle <= 0) return "";
+
+  let cursor = ((Math.floor(tick) % totalCycle) + totalCycle) % totalCycle;
+  for (let i = 0; i < phrases.length; i++) {
+    const phrase = phrases[i];
+    const segLen = segments[i];
+    if (cursor < segLen) {
+      if (cursor <= phrase.length) {
+        return phrase.slice(0, cursor);
+      }
+      const afterType = cursor - phrase.length;
+      if (afterType < holdSteps) {
+        return phrase;
+      }
+      const deleteStep = afterType - holdSteps;
+      const remaining = Math.max(0, phrase.length - deleteStep * 2);
+      return phrase.slice(0, remaining);
+    }
+    cursor -= segLen;
+  }
+  return "";
+}
+
+

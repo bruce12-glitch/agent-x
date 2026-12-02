@@ -17,16 +17,18 @@ import {
   ShieldCheck,
   Unlock,
 } from "lucide-react";
-import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
+import { AnimatePresence, animate, motion, useInView, useMotionValue } from "motion/react";
 import { HARD_PARTS_DOCS, TOOL_ACTION_TILES } from "../data/fireContent";
 import { ENGINEERING_STACK_SPECS } from "../data/siteContent";
 import { DeepInferenceEmblem } from "./FireHeader";
+import { AsciiCanvasField } from "./AsciiCanvasField";
 import {
   CurvyCorners,
   FULL_BLEED_FRAME,
   GridIntersectionConnectors,
   RevealBlock,
   SectionBeamDivider,
+  SectionIndexBand,
 } from "./FireGridChrome";
 
 const TILE_ICONS: Record<string, typeof Search> = {
@@ -49,7 +51,10 @@ export function HardPartsSection() {
   const [activeTileId, setActiveTileId] = useState(TOOL_ACTION_TILES[0].id);
 
   // Draggable Supervisor Hub state & real-time tether coordinates
+  const checkpointCardRef = useRef<HTMLDivElement>(null);
   const orbitStageRef = useRef<HTMLDivElement>(null);
+  const isCheckpointInView = useInView(checkpointCardRef, { margin: "80px 0px" });
+  const isOrbitInView = useInView(orbitStageRef, { margin: "80px 0px" });
   const hubX = useMotionValue(0);
   const hubY = useMotionValue(0);
   const [hubOffset, setHubOffset] = useState({ x: 0, y: 0 });
@@ -129,20 +134,32 @@ export function HardPartsSection() {
       <div className={FULL_BLEED_FRAME}>
         <SectionBeamDivider delaySec={3.2} />
         <GridIntersectionConnectors position="bottom" />
+        <SectionIndexBand index="03" total="05" label="Stack & guardrails" />
 
-        {/* Header */}
-        <RevealBlock className="border-b border-[var(--border-faint)] px-5 py-14 text-center sm:px-8 sm:py-16">
-          <h2
-            id="stack-heading"
-            className="text-balance text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
-          >
-            Engineering standards &amp; <span className="text-[var(--heat-100)]">stack</span>
-          </h2>
-          <p className="mx-auto mt-3.5 max-w-[600px] text-[15px] leading-[1.6] text-[#9A9A9A]">
-            No drag-and-drop wrappers. Every agent runs on explicit state graphs, typed tool
-            servers, hybrid retrieval, and durable Postgres checkpoints.
-          </p>
-        </RevealBlock>
+        {/* Header with Firecrawl-style Radial ASCII Wave */}
+        <div className="relative overflow-hidden border-b border-[var(--border-faint)]">
+          <AsciiCanvasField mode="radial" className="opacity-70" />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 68% 72% at 50% 50%, rgba(10,10,10,0.82) 0%, rgba(10,10,10,0.25) 70%, rgba(10,10,10,0.88) 100%)",
+            }}
+            aria-hidden="true"
+          />
+          <RevealBlock className="relative z-10 px-5 py-14 text-center sm:px-8 sm:py-16">
+            <h2
+              id="stack-heading"
+              className="text-balance text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
+            >
+              Engineering standards &amp; <span className="text-[var(--heat-100)]">stack</span>
+            </h2>
+            <p className="mx-auto mt-3.5 max-w-[600px] text-[15px] leading-[1.6] text-[#9A9A9A]">
+              No drag-and-drop wrappers. Every agent runs on explicit state graphs, typed tool
+              servers, hybrid retrieval, and durable Postgres checkpoints.
+            </p>
+          </RevealBlock>
+        </div>
 
         {/* Clean Semantic Spec Table (Orchestration, Connectivity, Retrieval, Reliability) */}
         <div className="border-b border-[var(--border-faint)] bg-[#090909]">
@@ -157,8 +174,12 @@ export function HardPartsSection() {
               </thead>
               <tbody className="divide-y divide-[var(--border-faint)] text-[14px]">
                 {ENGINEERING_STACK_SPECS.map((row, idx) => (
-                  <tr
+                  <motion.tr
                     key={row.layer}
+                    initial={{ opacity: 0, y: 8 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.32, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
                     className="group transition-colors hover:bg-[var(--background-lighter)]"
                   >
                     <td className="px-6 py-4 font-semibold whitespace-nowrap text-white sm:px-8">
@@ -173,7 +194,7 @@ export function HardPartsSection() {
                     <td className="px-6 py-4 leading-[1.55] text-[#A3A3A3] transition-colors group-hover:text-[#D4D4D4] sm:px-8">
                       {row.whatItHandles}
                     </td>
-                  </tr>
+                  </motion.tr>
                 ))}
               </tbody>
             </table>
@@ -275,28 +296,28 @@ export function HardPartsSection() {
             </div>
 
             <div
+              ref={checkpointCardRef}
               className="mt-6 flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-faint)] bg-[var(--background-lighter)]"
               data-testid="postgres-checkpoint-card"
             >
               {/* Animated 3-Step Pipeline Diagram */}
               <div className="relative px-4 pt-6 pb-5 sm:px-6">
-                {/* Connecting Animated Track */}
+                {/* Connecting Animated Track (GPU-Composited scaleX) */}
                 <div
                   className="pointer-events-none absolute top-[50px] right-16 left-16 hidden sm:block"
                   aria-hidden="true"
                 >
                   <div className="h-[2px] w-full rounded-full bg-[#242424]" />
-                  {/* Progress fill along the wire */}
                   <motion.div
-                    className="absolute top-0 left-0 h-[2px] rounded-full bg-[var(--heat-100)]"
+                    className="absolute top-0 left-0 h-[2px] w-full origin-left rounded-full bg-[var(--heat-100)]"
                     initial={false}
                     animate={{
-                      width:
+                      scaleX:
                         checkpointStage === "committed"
-                          ? "100%"
+                          ? 1
                           : checkpointStage === "resuming"
-                            ? "85%"
-                            : "50%",
+                            ? 0.85
+                            : 0.5,
                     }}
                     transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                   />
@@ -305,12 +326,14 @@ export function HardPartsSection() {
                     {checkpointStage === "resuming" && (
                       <motion.span
                         key="packet-pulse"
-                        initial={{ left: "50%", opacity: 0.4, scale: 0.8 }}
-                        animate={{ left: "96%", opacity: 1, scale: 1.15 }}
+                        initial={{ x: "0%", opacity: 0.4, scale: 0.85 }}
+                        animate={{ x: "100%", opacity: 1, scale: 1.15 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.78, ease: "easeInOut" }}
-                        className="absolute -top-[4px] h-[10px] w-[10px] -translate-x-1/2 rounded-full bg-[var(--heat-100)] shadow-[0_0_16px_#FA5D19]"
-                      />
+                        className="absolute -top-[4px] left-1/2 h-[10px] w-[46%] origin-left"
+                      >
+                        <span className="block h-[10px] w-[10px] rounded-full bg-[var(--heat-100)] shadow-[0_0_16px_#FA5D19]" />
+                      </motion.span>
                     )}
                   </AnimatePresence>
                 </div>
@@ -335,35 +358,33 @@ export function HardPartsSection() {
                     <p className="mt-0.5 text-[11.5px] text-[#8E8E8E]">Refund $450 drafted</p>
                   </motion.div>
 
-                  {/* Step 2: Human Pause Gate */}
+                  {/* Step 2: Human Pause Gate (Compositor-Only Halo Ring) */}
                   <div className="flex flex-col items-center rounded-lg border border-[var(--heat-40)] bg-[#14100D] p-3.5 text-center">
-                    <motion.div
-                      animate={
-                        checkpointStage === "paused"
-                          ? {
-                              scale: [1, 1.07, 1],
-                              boxShadow: [
-                                "0 0 0px rgba(250,93,25,0)",
-                                "0 0 22px rgba(250,93,25,0.45)",
-                                "0 0 0px rgba(250,93,25,0)",
-                              ],
-                            }
-                          : checkpointStage === "restarting"
-                            ? { rotate: [0, -8, 8, 0], scale: [1, 0.94, 1] }
-                            : { scale: 1, boxShadow: "0 0 18px rgba(250,93,25,0.35)" }
-                      }
-                      transition={{
-                        duration: checkpointStage === "paused" ? 2.2 : 0.45,
-                        repeat: checkpointStage === "paused" ? Infinity : 0,
-                      }}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--heat-100)] bg-[var(--background-base)] text-[var(--heat-100)]"
-                    >
-                      {checkpointStage === "committed" ? (
-                        <Unlock size={15} aria-hidden="true" />
-                      ) : (
-                        <Lock size={15} aria-hidden="true" />
+                    <div className="relative flex h-9 w-9 items-center justify-center">
+                      {checkpointStage === "paused" && isCheckpointInView && (
+                        <motion.span
+                          animate={{ scale: [1, 1.42, 1], opacity: [0.55, 0, 0.55] }}
+                          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                          className="pointer-events-none absolute inset-0 rounded-full border border-[var(--heat-100)]"
+                          aria-hidden="true"
+                        />
                       )}
-                    </motion.div>
+                      <motion.div
+                        animate={
+                          checkpointStage === "restarting"
+                            ? { rotate: [0, -8, 8, 0], scale: [1, 0.94, 1] }
+                            : { rotate: 0, scale: 1 }
+                        }
+                        transition={{ duration: 0.45 }}
+                        className="relative z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--heat-100)] bg-[var(--background-base)] text-[var(--heat-100)] shadow-[0_0_16px_rgba(250,93,25,0.28)]"
+                      >
+                        {checkpointStage === "committed" ? (
+                          <Unlock size={15} aria-hidden="true" />
+                        ) : (
+                          <Lock size={15} aria-hidden="true" />
+                        )}
+                      </motion.div>
+                    </div>
                     <p className="mt-2 font-mono text-[11px] font-medium text-[var(--heat-100)]">
                       {checkpointStage === "paused" && "2. Paused for human"}
                       {checkpointStage === "restarting" && "2. Server restarted"}
@@ -493,7 +514,9 @@ export function HardPartsSection() {
             <div
               ref={orbitStageRef}
               data-testid="draggable-orbit-stage"
-              className="relative mt-6 flex h-68 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-faint)] bg-[var(--background-lighter)] select-none"
+              className={`relative mt-6 flex h-68 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-faint)] bg-[var(--background-lighter)] select-none ${
+                isOrbitInView ? "" : "[&_*]:[animation-play-state:paused]"
+              }`}
             >
               {/* Live Dynamic Tether Lines Connecting Draggable Center Hub to Worker Anchors */}
               <svg
@@ -522,21 +545,23 @@ export function HardPartsSection() {
                       strokeWidth={isDraggingHub || hasMovedHub ? "1.4" : "1"}
                       strokeDasharray="4 4"
                     />
-                    <motion.circle
-                      r="2.4"
-                      fill="#FA5D19"
-                      animate={{
-                        cx: [hubOffset.x, anchor.x],
-                        cy: [hubOffset.y, anchor.y],
-                        opacity: [0, 0.95, 0],
-                      }}
-                      transition={{
-                        duration: 2.1,
-                        delay: idx * 0.52,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      }}
-                    />
+                    {isOrbitInView && (
+                      <motion.circle
+                        r="2.4"
+                        fill="#FA5D19"
+                        animate={{
+                          cx: [hubOffset.x, anchor.x],
+                          cy: [hubOffset.y, anchor.y],
+                          opacity: [0, 0.95, 0],
+                        }}
+                        transition={{
+                          duration: 2.1,
+                          delay: idx * 0.52,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                        }}
+                      />
+                    )}
                   </g>
                 ))}
               </svg>

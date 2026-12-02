@@ -11,6 +11,25 @@ const WORDMARK_TEXT = "deepinference";
 const WAVE_CYCLE_SECONDS = 5.2;
 const WAVE_LEAD_SIGMA = 0.058;
 const WAVE_TAIL_DECAY = 0.18;
+const TWO_PI = Math.PI * 2;
+const CREST_BUCKETS = 24;
+const ALPHA_BUCKETS = 4;
+
+// Pre-baked RGBA color LUT (CREST_BUCKETS * ALPHA_BUCKETS) eliminates per-dot string allocation
+const DOT_COLOR_LUT: string[] = (() => {
+  const lut: string[] = [];
+  for (let ci = 0; ci < CREST_BUCKETS; ci++) {
+    const crest = ci / (CREST_BUCKETS - 1);
+    const rCol = Math.round(238 + 17 * crest);
+    const gCol = Math.round(92 + 132 * crest);
+    const bCol = Math.round(30 + 165 * crest);
+    for (let ai = 0; ai < ALPHA_BUCKETS; ai++) {
+      const alpha = 0.4 + (ai / (ALPHA_BUCKETS - 1)) * 0.6;
+      lut.push(`rgba(${rCol},${gCol},${bCol},${alpha.toFixed(2)})`);
+    }
+  }
+  return lut;
+})();
 
 function buildDotMatrix(text: string): {
   dots: DotCell[];
@@ -99,7 +118,7 @@ export function DotMatrixWordmark() {
     const container = stageRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let disposed = false;
@@ -108,63 +127,87 @@ export function DotMatrixWordmark() {
     let pointerX = -9999;
     let pointerY = -9999;
     let lastDraw = 0;
+    let cssW = 1160;
+    let cssH = 190;
+    let cachedRectLeft = 0;
+    let cachedRectTop = 0;
+    let visible = false;
 
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    const drawFrame = (waveHead: number) => {
-      if (disposed || !container || !canvas || !ctx) return;
+    const measureCanvas = () => {
       const rect = container.getBoundingClientRect();
-      const cssW = Math.max(320, Math.round(rect.width || container.clientWidth || 1160));
-      const cssH = Math.max(110, Math.round(rect.height || container.clientHeight || 190));
+      cachedRectLeft = rect.left;
+      cachedRectTop = rect.top;
+      cssW = Math.max(320, Math.round(rect.width || container.clientWidth || 1160));
+      cssH = Math.max(110, Math.round(rect.height || container.clientHeight || 190));
       const pr = Math.min(window.devicePixelRatio || 1, 2);
-
-      if (canvas.width !== Math.round(cssW * pr) || canvas.height !== Math.round(cssH * pr)) {
-        canvas.width = Math.round(cssW * pr);
-        canvas.height = Math.round(cssH * pr);
+      const targetW = Math.round(cssW * pr);
+      const targetH = Math.round(cssH * pr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
+      ctx.setTransform(pr, 0, 0, pr, 0, 0);
+    };
 
-      ctx.save();
-      ctx.scale(pr, pr);
+    const drawFrame = (waveHead: number) => {
+      if (disposed || !ctx) return;
       ctx.clearRect(0, 0, cssW, cssH);
 
       const pitch = Math.min((cssW * 0.94) / matrix.cols, (cssH * 0.84) / matrix.rows);
       const baseRadius = Math.max(1.25, pitch * 0.41);
       const cx = cssW / 2;
       const cy = cssH / 2;
+      const invSigma2 = 1 / (2 * WAVE_LEAD_SIGMA * WAVE_LEAD_SIGMA);
+      const hasPointer = pointerX > -5000;
+      let activeFill = "";
 
-      for (const d of matrix.dots) {
+      for (let i = 0; i < matrix.dots.length; i++) {
+        const d = matrix.dots[i];
         const delta = d.normX - waveHead;
-        const lead = Math.exp(-(delta * delta) / (2 * WAVE_LEAD_SIGMA * WAVE_LEAD_SIGMA));
-        const tail = Math.exp(delta / WAVE_TAIL_DECAY);
-        const wave = delta >= 0 ? lead : tail;
+        const wave =
+          delta >= 0
+            ? Math.exp(-(delta * delta) * invSigma2)
+            : Math.exp(delta / WAVE_TAIL_DECAY);
 
         const x = cx + (d.c - matrix.centerCol) * pitch;
         const y = cy + (d.r - matrix.centerRow) * pitch;
 
-        // Interactive cursor proximity glow
-        const dist = Math.hypot(x - pointerX, y - pointerY);
-        const cursorBoost = dist < 120 ? Math.pow(1 - dist / 120, 2) : 0;
+        let cursorBoost = 0;
+        if (hasPointer) {
+          const dx = x - pointerX;
+          const dy = y - pointerY;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 14400) {
+            const t = 1 - Math.sqrt(distSq) / 120;
+            cursorBoost = t * t;
+          }
+        }
 
         const crest = Math.min(1, wave * 0.85 + cursorBoost * 0.95);
-
-        // High-visibility luminous flame-orange base (#F26422 -> bright warm ember #FFA46E -> crisp ivory highlight)
-        const rCol = Math.round(238 + 17 * crest);
-        const gCol = Math.round(92 + 132 * crest);
-        const bCol = Math.round(30 + 165 * crest);
         const alpha = Math.min(1, d.coverage * (0.86 + crest * 0.14));
+        const ci = Math.min(CREST_BUCKETS - 1, Math.floor(crest * CREST_BUCKETS));
+        const ai = Math.min(
+          ALPHA_BUCKETS - 1,
+          Math.max(0, Math.floor(((alpha - 0.4) / 0.6) * ALPHA_BUCKETS)),
+        );
+        const fill = DOT_COLOR_LUT[ci * ALPHA_BUCKETS + ai];
+        if (fill !== activeFill) {
+          ctx.fillStyle = fill;
+          activeFill = fill;
+        }
 
         const r = baseRadius * (0.88 + 0.12 * d.coverage) * (1 + crest * 0.14);
-
-        ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.arc(x, y, r, 0, TWO_PI);
         ctx.fill();
       }
-      ctx.restore();
     };
 
+    measureCanvas();
     drawFrame(0.45);
 
     if (document.fonts && document.fonts.ready) {
@@ -179,8 +222,10 @@ export function DotMatrixWordmark() {
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
-      pointerX = e.clientX - rect.left;
-      pointerY = e.clientY - rect.top;
+      cachedRectLeft = rect.left;
+      cachedRectTop = rect.top;
+      pointerX = e.clientX - cachedRectLeft;
+      pointerY = e.clientY - cachedRectTop;
     };
 
     const onPointerLeave = () => {
@@ -191,11 +236,20 @@ export function DotMatrixWordmark() {
     container.addEventListener("pointermove", onPointerMove, { passive: true });
     container.addEventListener("pointerleave", onPointerLeave, { passive: true });
 
-    const ro = new ResizeObserver(() => drawFrame(0.32));
+    const ro = new ResizeObserver(() => {
+      measureCanvas();
+      drawFrame(0.32);
+    });
     ro.observe(container);
 
     const startTime = performance.now();
-    let visible = false;
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
 
     const loop = (now: number) => {
       if (disposed || !visible || document.hidden || prefersReducedMotion) {
@@ -212,28 +266,40 @@ export function DotMatrixWordmark() {
       rafId = requestAnimationFrame(loop);
     };
 
+    const syncLoop = () => {
+      if (disposed || prefersReducedMotion) return;
+      if (visible && !document.hidden) {
+        if (!rafId) {
+          lastDraw = 0;
+          rafId = requestAnimationFrame(loop);
+        }
+      } else {
+        stopLoop();
+      }
+    };
+
     const io = new IntersectionObserver(
       (entries) => {
         visible = entries[0]?.isIntersecting ?? false;
         if (visible) {
+          measureCanvas();
           drawFrame(0.32);
-          if (!prefersReducedMotion && !rafId) {
-            rafId = requestAnimationFrame(loop);
-          }
-        } else if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
         }
+        syncLoop();
       },
-      { threshold: 0.02 },
+      { threshold: 0.02, rootMargin: "80px 0px" },
     );
     io.observe(container);
 
+    const onVisibilityChange = () => syncLoop();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     return () => {
       disposed = true;
-      if (rafId) cancelAnimationFrame(rafId);
+      stopLoop();
       container.removeEventListener("pointermove", onPointerMove);
       container.removeEventListener("pointerleave", onPointerLeave);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       ro.disconnect();
       io.disconnect();
     };

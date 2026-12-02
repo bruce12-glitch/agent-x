@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { resolveHeroMatrixTile, type HeroGlyphVariant } from "../utils/fireEngine";
 
 const TILE_COLS = 13;
 const TILE_ROWS = 5;
 
-function ArchitecturalTileGlyph({
+const ArchitecturalTileGlyph = memo(function ArchitecturalTileGlyph({
   variant,
   isActive,
 }: {
@@ -17,7 +17,7 @@ function ArchitecturalTileGlyph({
         {[1, 0.48, 0.36, 0.48, 1, 0.48, 0.36, 0.48, 0.65].map((op, i) => (
           <span
             key={i}
-            className="block h-[5px] w-[5px] transition-all duration-300"
+            className="block h-[5px] w-[5px] transition-opacity duration-300"
             style={{
               backgroundColor:
                 i === 4 || (isActive && (i === 0 || i === 8))
@@ -216,23 +216,58 @@ function ArchitecturalTileGlyph({
       aria-hidden="true"
     />
   );
-}
+});
 
 export function HeroMatrixGrid() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoveredCell, setHoveredCell] = useState<number | null>(null);
   const [waveTick, setWaveTick] = useState(0);
   const [ripple, setRipple] = useState<{ origin: number; radius: number } | null>(null);
+  const [isInView, setIsInView] = useState(true);
 
   useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
 
-    const timer = window.setInterval(() => {
-      setWaveTick((prev) => (prev + 1) % 16);
-    }, 620);
-    return () => window.clearInterval(timer);
+    let visible = true;
+    let timer: number | null = null;
+
+    const sync = () => {
+      const active = visible && !document.hidden;
+      setIsInView(active);
+      if (prefersReduced) return;
+      if (active) {
+        if (timer === null) {
+          timer = window.setInterval(() => {
+            setWaveTick((prev) => (prev + 1) % 16);
+          }, 620);
+        }
+      } else if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? false;
+        sync();
+      },
+      { threshold: 0.02, rootMargin: "80px 0px" },
+    );
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+
+    return () => {
+      if (timer !== null) window.clearInterval(timer);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -259,7 +294,10 @@ export function HeroMatrixGrid() {
 
   return (
     <div
-      className="pointer-events-auto absolute inset-0 hidden lg:block"
+      ref={containerRef}
+      className={`pointer-events-auto absolute inset-0 hidden [contain:layout_style_paint] lg:block ${
+        isInView ? "" : "[&_*]:[animation-play-state:paused]"
+      }`}
       aria-hidden="true"
       data-testid="hero-matrix-grid"
       onMouseLeave={() => setHoveredCell(null)}

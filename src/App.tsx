@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { MotionConfig } from "motion/react";
+import { ArchitectureTicker } from "./components/ArchitectureTicker";
 import { FireFooter } from "./components/FireFooter";
 import { FireHeader } from "./components/FireHeader";
 import { FireHero } from "./components/FireHero";
@@ -35,35 +37,38 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background-base)] text-[var(--accent-black)] antialiased">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-[var(--heat-100)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
-      >
-        Skip to content
-      </a>
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[var(--background-base)] text-[var(--accent-black)] antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-[var(--heat-100)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        >
+          Skip to content
+        </a>
 
-      <ScrollProgressBar />
-      <FireHeader onBookScopeCall={() => openScopeCall()} />
+        <ScrollProgressBar />
+        <FireHeader onBookScopeCall={() => openScopeCall()} />
 
-      <main id="main-content">
-        <FireHero onBookScopeCall={() => openScopeCall()} />
-        <UseCasesSection />
-        <SdkWorkbenchSection />
-        <HardPartsSection />
-        <FirePricingSection onSelectTier={(tier) => openScopeCall(tier)} />
-        <OpenSourceAndFaqSection />
-      </main>
+        <main id="main-content">
+          <FireHero onBookScopeCall={() => openScopeCall()} />
+          <ArchitectureTicker />
+          <UseCasesSection />
+          <SdkWorkbenchSection />
+          <HardPartsSection />
+          <FirePricingSection onSelectTier={(tier) => openScopeCall(tier)} />
+          <OpenSourceAndFaqSection />
+        </main>
 
-      <FireFooter onBookScopeCall={() => openScopeCall()} />
+        <FireFooter onBookScopeCall={() => openScopeCall()} />
 
-      <FloatingScopeButton onBookScopeCall={() => openScopeCall()} />
+        <FloatingScopeButton onBookScopeCall={() => openScopeCall()} />
 
-      <ScopeCallDialog
-        dialogRef={dialogRef}
-        initialTier={selectedTierLabel}
-        initialPaymentUrl={selectedPaymentUrl}
-      />
-    </div>
+        <ScopeCallDialog
+          dialogRef={dialogRef}
+          initialTier={selectedTierLabel}
+          initialPaymentUrl={selectedPaymentUrl}
+        />
+      </div>
+    </MotionConfig>
   );
 }

@@ -109,10 +109,10 @@
   }
 }
 
-/* Smooth Architectural Animations */
+/* Smooth GPU-Composited Architectural Animations */
 @keyframes scan-sweep {
   0% {
-    transform: translateY(-100%);
+    transform: translate3d(0, -100%, 0);
     opacity: 0;
   }
   15% {
@@ -122,7 +122,7 @@
     opacity: 1;
   }
   100% {
-    transform: translateY(320px);
+    transform: translate3d(0, 320px, 0);
     opacity: 0;
   }
 }
@@ -130,11 +130,11 @@
 @keyframes laser-scan-doc {
   0%,
   100% {
-    transform: translateY(8px);
+    transform: translate3d(0, 8px, 0);
     opacity: 0.9;
   }
   50% {
-    transform: translateY(84px);
+    transform: translate3d(0, 84px, 0);
     opacity: 1;
   }
 }
@@ -159,7 +159,7 @@
 
 @keyframes packet-travel {
   0% {
-    left: 12%;
+    transform: translate3d(0%, 0, 0);
     opacity: 0;
   }
   15% {
@@ -169,7 +169,7 @@
     opacity: 1;
   }
   100% {
-    left: 88%;
+    transform: translate3d(100%, 0, 0);
     opacity: 0;
   }
 }
@@ -188,16 +188,16 @@
 
 @keyframes shimmer-border {
   0% {
-    transform: translateX(-100%);
+    transform: translate3d(-100%, 0, 0);
   }
   100% {
-    transform: translateX(100%);
+    transform: translate3d(100%, 0, 0);
   }
 }
 
 @keyframes beam-travel-x {
   0% {
-    transform: translateX(-160px);
+    transform: translate3d(-160px, 0, 0);
     opacity: 0;
   }
   12% {
@@ -207,14 +207,14 @@
     opacity: 1;
   }
   100% {
-    transform: translateX(calc(100vw + 160px));
+    transform: translate3d(calc(100vw + 160px), 0, 0);
     opacity: 0;
   }
 }
 
 @keyframes beam-travel-y {
   0% {
-    transform: translateY(-120px);
+    transform: translate3d(0, -120px, 0);
     opacity: 0;
   }
   15% {
@@ -224,7 +224,7 @@
     opacity: 1;
   }
   100% {
-    transform: translateY(105vh);
+    transform: translate3d(0, 105vh, 0);
     opacity: 0;
   }
 }
@@ -253,10 +253,10 @@
 @keyframes layer-float {
   0%,
   100% {
-    transform: translateY(0px);
+    transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translateY(-2.5px);
+    transform: translate3d(0, -2.5px, 0);
   }
 }
 
@@ -285,7 +285,7 @@
 
 @keyframes section-beam {
   0% {
-    transform: translateX(-220px);
+    transform: translate3d(-220px, 0, 0);
     opacity: 0;
   }
   15% {
@@ -295,14 +295,14 @@
     opacity: 0.9;
   }
   100% {
-    transform: translateX(calc(100vw + 220px));
+    transform: translate3d(calc(100vw + 220px), 0, 0);
     opacity: 0;
   }
 }
 
 @keyframes flow-dot-x {
   0% {
-    transform: translateX(-4px);
+    transform: translate3d(-4px, 0, 0);
     opacity: 0;
   }
   20% {
@@ -312,37 +312,65 @@
     opacity: 1;
   }
   100% {
-    transform: translateX(22px);
+    transform: translate3d(22px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes arch-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes fab-ring-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.38);
     opacity: 0;
   }
 }
 
 .animate-scan-sweep {
   animation: scan-sweep 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
 .animate-laser-doc {
   animation: laser-scan-doc 2.4s ease-in-out infinite;
+  will-change: transform;
 }
 
 .animate-orbit-spin {
   animation: orbit-spin 26s linear infinite;
+  will-change: transform;
 }
 
 .animate-orbit-counter-spin {
   animation: orbit-counter-spin 26s linear infinite;
+  will-change: transform;
 }
 
 .animate-orbit-spin-slow {
   animation: orbit-spin 34s linear infinite reverse;
+  will-change: transform;
 }
 
 .animate-orbit-counter-spin-slow {
   animation: orbit-counter-spin 34s linear infinite reverse;
+  will-change: transform;
 }
 
 .animate-packet-travel {
   animation: packet-travel 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
 .animate-star-pulse {
@@ -351,22 +379,27 @@
 
 .animate-shimmer-line {
   animation: shimmer-border 4s ease-in-out infinite;
+  will-change: transform;
 }
 
 .animate-beam-x {
   animation: beam-travel-x 6.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
 .animate-beam-x-delayed {
   animation: beam-travel-x 8.2s cubic-bezier(0.4, 0, 0.2, 1) 2.8s infinite;
+  will-change: transform, opacity;
 }
 
 .animate-beam-y {
   animation: beam-travel-y 7.4s cubic-bezier(0.4, 0, 0.2, 1) 1.1s infinite;
+  will-change: transform, opacity;
 }
 
 .animate-beam-y-delayed {
   animation: beam-travel-y 9s cubic-bezier(0.4, 0, 0.2, 1) 4.2s infinite;
+  will-change: transform, opacity;
 }
 
 .animate-waveform-bar {
@@ -393,10 +426,21 @@
 
 .animate-section-beam {
   animation: section-beam 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
 .animate-flow-dot {
   animation: flow-dot-x 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-arch-marquee {
+  animation: arch-marquee 30s linear infinite;
+  will-change: transform;
+}
+
+.animate-fab-ring {
+  animation: fab-ring-pulse 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 
@@ -629,7 +673,9 @@
   .animate-diamond-breathe,
   .animate-caret-blink,
   .animate-section-beam,
-  .animate-flow-dot {
+  .animate-flow-dot,
+  .animate-arch-marquee,
+  .animate-fab-ring {
     animation: none !important;
   }
 }

@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 
 /**
@@ -153,6 +153,8 @@ export function HeroStarMedallion({ className = "" }: { className?: string }) {
 
 /**
  * Tactile cursor-reactive ember spotlight surface for cards and panels.
+ * Updates CSS custom properties directly on a DOM ref inside requestAnimationFrame
+ * so pointer motion triggers zero React re-renders.
  */
 export function SpotlightSurface({
   children,
@@ -163,30 +165,56 @@ export function SpotlightSurface({
   className?: string;
   intensity?: number;
 }) {
-  const [pos, setPos] = useState({ x: 50, y: 50, active: false });
+  const glowRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
 
   function handleMove(e: MouseEvent<HTMLDivElement>) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    setPos({
-      x: ((e.clientX - rect.left) / rect.width) * 100,
-      y: ((e.clientY - rect.top) / rect.height) * 100,
-      active: true,
+    const target = e.currentTarget;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const glow = glowRef.current;
+      if (!glow) return;
+      const rect = target.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const x = ((clientX - rect.left) / rect.width) * 100;
+      const y = ((clientY - rect.top) / rect.height) * 100;
+      glow.style.setProperty("--spot-x", `${x.toFixed(2)}%`);
+      glow.style.setProperty("--spot-y", `${y.toFixed(2)}%`);
+      glow.style.opacity = "1";
     });
+  }
+
+  function handleLeave() {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (glowRef.current) {
+      glowRef.current.style.opacity = "0";
+    }
   }
 
   return (
     <div
       onMouseMove={handleMove}
-      onMouseLeave={() => setPos((prev) => ({ ...prev, active: false }))}
+      onMouseLeave={handleLeave}
       className={`relative overflow-hidden ${className}`}
     >
       <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        ref={glowRef}
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
         aria-hidden="true"
         style={{
-          opacity: pos.active ? 1 : 0,
-          background: `radial-gradient(320px circle at ${pos.x}% ${pos.y}%, rgba(250, 93, 25, ${intensity}), transparent 70%)`,
+          background: `radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(250, 93, 25, ${intensity}), transparent 70%)`,
         }}
       />
       {children}
@@ -218,3 +246,39 @@ export function RevealBlock({
     </motion.div>
   );
 }
+
+/**
+ * Clean Firecrawl-style editorial chapter band separating major sections.
+ */
+export function SectionIndexBand({
+  index,
+  total,
+  label,
+}: {
+  index: string;
+  total: string;
+  label: string;
+}) {
+  return (
+    <div className="relative grid grid-cols-1 border-b border-[var(--border-faint)] bg-[var(--background-base)] sm:grid-cols-2">
+      <div className="relative flex items-center gap-3 px-6 py-4 font-mono text-[11.5px] sm:border-r sm:border-[var(--border-faint)] sm:px-8">
+        <span
+          className="block h-3.5 w-[2px] bg-[var(--heat-100)]"
+          aria-hidden="true"
+        />
+        <span className="tabular-nums">
+          <span className="text-[var(--heat-100)]">{index}</span>
+          <span className="text-[#525252]"> / {total}</span>
+        </span>
+        <span className="text-[#404040]" aria-hidden="true">
+          ·
+        </span>
+        <span className="text-[#8E8E8E]">{label}</span>
+      </div>
+      <div className="hidden items-center justify-end px-8 sm:flex" aria-hidden="true">
+        <span className="block h-[1px] w-16 bg-gradient-to-r from-transparent via-[var(--border-muted)] to-transparent" />
+      </div>
+    </div>
+  );
+}
+

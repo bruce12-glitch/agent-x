@@ -106,10 +106,8 @@ export function FloatingScopeButton({ onBookScopeCall }: FloatingScopeButtonProp
           className="group inline-flex h-9 cursor-pointer items-center gap-2.5 rounded-full bg-[var(--heat-100)] pr-3.5 pl-2 text-[13px] font-medium whitespace-nowrap text-white transition-colors duration-150 hover:bg-[#FF6B2B]"
         >
           <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-[#0A0A0A]/20">
-            <motion.span
-              animate={{ scale: [1, 1.38, 1], opacity: [0.55, 0, 0.55] }}
-              transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-              className="pointer-events-none absolute inset-0 rounded-full border border-white/60"
+            <span
+              className="pointer-events-none absolute inset-0 rounded-full border border-white/60 animate-fab-ring"
               aria-hidden="true"
             />
             <DeepInferenceEmblem size={18} />

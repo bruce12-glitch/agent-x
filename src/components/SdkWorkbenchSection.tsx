@@ -1,41 +1,106 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Code2, Copy, Database, Layers, Play, ShieldAlert, Terminal } from "lucide-react";
-import { motion } from "motion/react";
+import { Check, Code2, Copy, Play, Terminal } from "lucide-react";
+import { motion, useInView } from "motion/react";
 import { SDK_TABS, type SdkTabItem } from "../data/fireContent";
 import { computeScrambleFrame } from "../utils/fireEngine";
+import { AsciiCanvasField } from "./AsciiCanvasField";
 import {
   CurvyCorners,
   FULL_BLEED_FRAME,
   GridIntersectionConnectors,
   RevealBlock,
   SectionBeamDivider,
+  SectionIndexBand,
   SpotlightSurface,
 } from "./FireGridChrome";
 import { SyntaxHighlightedCode } from "./SyntaxHighlightedCode";
+
+type PixelVariant = "rag" | "mcp" | "crawl";
+
+const PIXEL_PATTERNS: Record<PixelVariant, number[]> = {
+  // 3x3 micro-pixel choreography (indices 0..8)
+  rag: [1, 0, 1, 0, 2, 0, 1, 0, 1],
+  mcp: [2, 1, 0, 1, 2, 1, 0, 1, 2],
+  crawl: [1, 1, 2, 0, 1, 1, 2, 0, 1],
+};
+
+function PixelCapabilityIcon({
+  variant,
+  selected,
+  activeMotion,
+}: {
+  variant: PixelVariant;
+  selected: boolean;
+  activeMotion: boolean;
+}) {
+  const cells = PIXEL_PATTERNS[variant];
+  const shouldAnimate = selected && activeMotion;
+  return (
+    <span
+      className={`relative z-10 mb-3.5 grid h-10 w-10 grid-cols-3 gap-[3px] rounded-xl border p-2 transition-colors ${
+        selected
+          ? "border-[var(--heat-40)] bg-[var(--heat-12)]"
+          : "border-[var(--border-faint)] bg-[var(--background-lighter)]"
+      }`}
+      aria-hidden="true"
+    >
+      {cells.map((weight, idx) => (
+        <motion.span
+          key={idx}
+          animate={
+            shouldAnimate && weight > 0
+              ? {
+                  opacity: weight === 2 ? [0.65, 1, 0.65] : [0.25, 0.85, 0.25],
+                  scale: weight === 2 ? [0.92, 1.08, 0.92] : [0.85, 1, 0.85],
+                }
+              : { opacity: weight === 0 ? 0.14 : weight === 2 ? 0.85 : 0.4, scale: 1 }
+          }
+          transition={{
+            duration: 1.8,
+            delay: idx * 0.12,
+            repeat: shouldAnimate ? Infinity : 0,
+            ease: "easeInOut",
+          }}
+          className={`rounded-[2px] ${
+            selected
+              ? weight === 2
+                ? "bg-[var(--heat-100)]"
+                : weight === 1
+                  ? "bg-[#FF9261]"
+                  : "bg-white/20"
+              : weight === 2
+                ? "bg-[#D4D4D4]"
+                : "bg-[#666666]"
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
 
 const CAPABILITY_CARDS: {
   id: SdkTabItem["id"];
   title: string;
   desc: string;
-  icon: typeof Database;
+  variant: PixelVariant;
 }[] = [
   {
     id: "python",
     title: "Cited RAG",
     desc: "Hybrid BM25 and pgvector search with cross-encoder reranking and page-level citation checks.",
-    icon: Database,
+    variant: "rag",
   },
   {
     id: "node",
     title: "MCP Tool Servers",
     desc: "Typed TypeScript and FastAPI tool servers with strict schemas, timeouts, and approval gates.",
-    icon: Layers,
+    variant: "mcp",
   },
   {
     id: "curl",
     title: "Scheduled Crawls",
     desc: "SHA-256 hash-gated web monitors that skip unchanged pages and extract structured diffs.",
-    icon: ShieldAlert,
+    variant: "crawl",
   },
 ];
 
@@ -48,6 +113,8 @@ export function SdkWorkbenchSection() {
   const [copied, setCopied] = useState(false);
   const [justRan, setJustRan] = useState(false);
   const rafRef = useRef<number | null>(null);
+  const capStripRef = useRef<HTMLDivElement | null>(null);
+  const isCapInView = useInView(capStripRef, { margin: "80px 0px" });
 
   useEffect(() => {
     return () => {
@@ -121,24 +188,38 @@ export function SdkWorkbenchSection() {
       <div className={FULL_BLEED_FRAME}>
         <SectionBeamDivider delaySec={2.4} />
         <GridIntersectionConnectors position="bottom" />
+        <SectionIndexBand index="02" total="05" label="Production code" />
 
-        <RevealBlock className="border-b border-[var(--border-faint)] px-5 py-14 text-center sm:px-8 sm:py-16">
-          <h2
-            id="sdk-heading"
-            className="text-balance text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
-          >
-            Real code, <span className="text-[var(--heat-100)]">in your repository</span>
-          </h2>
-          <p className="mx-auto mt-3.5 max-w-[580px] text-[15px] leading-[1.6] text-[#9A9A9A]">
-            Every agent ships as typed Python or TypeScript your engineers can read, test in CI,
-            and run on your own model keys.
-          </p>
-        </RevealBlock>
+        <div className="relative overflow-hidden border-b border-[var(--border-faint)]">
+          <AsciiCanvasField mode="radial" className="opacity-70" />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 68% 72% at 50% 50%, rgba(10,10,10,0.82) 0%, rgba(10,10,10,0.25) 70%, rgba(10,10,10,0.88) 100%)",
+            }}
+            aria-hidden="true"
+          />
+          <RevealBlock className="relative z-10 px-5 py-14 text-center sm:px-8 sm:py-16">
+            <h2
+              id="sdk-heading"
+              className="text-balance text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
+            >
+              Real code, <span className="text-[var(--heat-100)]">in your repository</span>
+            </h2>
+            <p className="mx-auto mt-3.5 max-w-[580px] text-[15px] leading-[1.6] text-[#9A9A9A]">
+              Every agent ships as typed Python or TypeScript your engineers can read, test in CI,
+              and run on your own model keys.
+            </p>
+          </RevealBlock>
+        </div>
 
         {/* 3-Column Capability Selector Strip */}
-        <div className="grid grid-cols-1 border-b border-[var(--border-faint)] md:grid-cols-3">
+        <div
+          ref={capStripRef}
+          className="grid grid-cols-1 border-b border-[var(--border-faint)] md:grid-cols-3"
+        >
           {CAPABILITY_CARDS.map((card, index) => {
-            const Icon = card.icon;
             const selected = activeId === card.id;
             return (
               <SpotlightSurface
@@ -148,46 +229,42 @@ export function SdkWorkbenchSection() {
                 <button
                   type="button"
                   onClick={() => selectTab(card.id)}
-                  className="relative flex h-full w-full cursor-pointer flex-col items-center px-6 py-7 text-center transition-colors duration-150 hover:bg-[var(--background-lighter)]/60"
+                  className="relative flex h-full w-full cursor-pointer flex-col items-center px-6 py-8 text-center transition-colors duration-150 hover:bg-[var(--background-lighter)]/40"
                 >
-                {selected && (
-                  <>
-                    <motion.div
-                      layoutId="sdk-cap-bg"
-                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                      className="pointer-events-none absolute inset-0 bg-[var(--surface)]"
-                      aria-hidden="true"
-                    />
-                    <motion.div
-                      layoutId="sdk-cap-beam"
-                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-[var(--heat-100)]"
-                      aria-hidden="true"
-                    />
-                  </>
-                )}
-                <span
-                  className={`relative z-10 mb-3 flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
-                    selected
-                      ? "border-[var(--heat-40)] bg-[var(--heat-12)] text-[var(--heat-100)]"
-                      : "border-[var(--border-faint)] bg-[var(--background-lighter)] text-[#A3A3A3]"
-                  }`}
-                >
-                  <Icon size={16} aria-hidden="true" />
-                </span>
-                <h3 className="relative z-10 text-[15.5px] font-semibold text-white">
-                  {card.title}
-                </h3>
-                <p className="relative z-10 mt-2 max-w-[320px] text-[13.5px] leading-[1.55] text-[#8E8E8E]">
-                  {card.desc}
-                </p>
-                <span
-                  className={`relative z-10 mt-3 font-mono text-[11.5px] ${
-                    selected ? "text-[var(--heat-100)]" : "text-[#666666]"
-                  }`}
-                >
-                  {index === 0 ? "View Python" : index === 1 ? "View TypeScript" : "View cURL"}
-                </span>
+                  {selected && (
+                    <>
+                      <motion.div
+                        layoutId="sdk-cap-bg"
+                        transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                        className="pointer-events-none absolute inset-2 rounded-2xl border border-[var(--border-muted)] bg-[var(--surface)] shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+                        aria-hidden="true"
+                      />
+                      <motion.div
+                        layoutId="sdk-cap-beam"
+                        transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                        className="pointer-events-none absolute inset-x-6 top-2 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[var(--heat-100)] to-transparent"
+                        aria-hidden="true"
+                      />
+                    </>
+                  )}
+                  <PixelCapabilityIcon
+                    variant={card.variant}
+                    selected={selected}
+                    activeMotion={isCapInView}
+                  />
+                  <h3 className="relative z-10 text-[15.5px] font-semibold text-white">
+                    {card.title}
+                  </h3>
+                  <p className="relative z-10 mt-2 max-w-[320px] text-[13.5px] leading-[1.55] text-[#8E8E8E]">
+                    {card.desc}
+                  </p>
+                  <span
+                    className={`relative z-10 mt-3 font-mono text-[11.5px] ${
+                      selected ? "text-[var(--heat-100)]" : "text-[#666666]"
+                    }`}
+                  >
+                    {index === 0 ? "View Python" : index === 1 ? "View TypeScript" : "View cURL"}
+                  </span>
                 </button>
               </SpotlightSurface>
             );
@@ -197,6 +274,19 @@ export function SdkWorkbenchSection() {
         {/* Full-Width Multi-Language Code Workbench */}
         <div className="relative bg-[#090909]">
           <CurvyCorners />
+
+          {/* Tactile Window Header Chrome */}
+          <div className="flex items-center justify-between border-b border-[var(--border-faint)] bg-[#0C0C0C] px-4 py-2 sm:px-7">
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-2.5 w-2.5 rounded-full border border-[var(--border-muted)] bg-[#1A1A1A]" />
+              <span className="h-2.5 w-2.5 rounded-full border border-[var(--border-muted)] bg-[#1A1A1A]" />
+              <span className="h-2.5 w-2.5 rounded-full border border-[var(--border-muted)] bg-[#1A1A1A]" />
+            </div>
+            <span className="font-mono text-[11px] text-[#666666]">
+              deepinference · {activeTab.filename}
+            </span>
+            <span className="font-mono text-[10.5px] text-[var(--heat-100)]">VPC ready</span>
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-faint)] px-4 py-2.5 sm:px-7">
             <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Code examples">
