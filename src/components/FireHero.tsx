@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, CheckCircle2, Github, Loader2, Play } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { ArrowDown, ArrowRight, CheckCircle2, Loader2, Play } from "lucide-react";
 import { motion } from "motion/react";
 import { HERO_PRESET_PROMPTS } from "../data/fireContent";
 import {
@@ -9,55 +9,16 @@ import {
 } from "../utils/fireEngine";
 import {
   CurvyCorners,
+  FULL_BLEED_FRAME,
   GridIntersectionConnectors,
   HeroStarMedallion,
+  SectionBeamDivider,
 } from "./FireGridChrome";
+import { HeroMatrixGrid } from "./HeroMatrixGrid";
+import { SyntaxHighlightedCode } from "./SyntaxHighlightedCode";
 
 interface FireHeroProps {
   onBookScopeCall: () => void;
-}
-
-const TILE_COLS = 11;
-const TILE_ROWS = 5;
-
-function PixelGlyph({ variant }: { variant: "mosaic" | "tree" | "crosshair" | "dot" }) {
-  if (variant === "mosaic") {
-    return (
-      <div className="grid grid-cols-3 gap-[3px] p-1.5" aria-hidden="true">
-        {[1, 0.45, 0.35, 0.45, 0.85, 0.45, 0.35, 0.45, 0.6].map((op, i) => (
-          <span
-            key={i}
-            className="block h-[5px] w-[5px] transition-colors duration-300"
-            style={{
-              backgroundColor: i === 4 ? "var(--heat-100)" : "#E5E5E5",
-              opacity: op,
-            }}
-          />
-        ))}
-      </div>
-    );
-  }
-  if (variant === "tree") {
-    return (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="9" y="5" width="6" height="6" fill="#D4D4D4" />
-        <path d="M9 11L6 14M15 11L18 14" stroke="#A3A3A3" strokeWidth="1.5" />
-        <rect x="4" y="14" width="16" height="5" fill="#F5F5F5" />
-      </svg>
-    );
-  }
-  if (variant === "crosshair") {
-    return (
-      <div className="relative flex h-6 w-6 items-center justify-center" aria-hidden="true">
-        <span className="h-2 w-2 bg-[var(--heat-100)]" />
-        <span className="absolute top-0.5 left-0.5 h-1 w-1 border-t border-l border-[#A3A3A3]" />
-        <span className="absolute top-0.5 right-0.5 h-1 w-1 border-t border-r border-[#A3A3A3]" />
-        <span className="absolute bottom-0.5 left-0.5 h-1 w-1 border-b border-l border-[#A3A3A3]" />
-        <span className="absolute right-0.5 bottom-0.5 h-1 w-1 border-r border-b border-[#A3A3A3]" />
-      </div>
-    );
-  }
-  return <span className="block h-[2.5px] w-[2.5px] rounded-full bg-[#404040]" aria-hidden="true" />;
 }
 
 export function FireHero({ onBookScopeCall }: FireHeroProps) {
@@ -70,24 +31,14 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
   const [displayJson, setDisplayJson] = useState(() =>
     JSON.stringify(runAgentPromptSimulation(HERO_PRESET_PROMPTS[0].prompt).jsonPayload, null, 2),
   );
-  const [hoveredCell, setHoveredCell] = useState<number | null>(null);
-  const [waveTick, setWaveTick] = useState(0);
+  const [spotlight, setSpotlight] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 45,
+    active: false,
+  });
   const rafRef = useRef<number | null>(null);
+  const traceStageRef = useRef<HTMLDivElement>(null);
 
-  // Autonomous diagonal kinetic wave across the hero dot-matrix grid
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
-    const timer = window.setInterval(() => {
-      setWaveTick((prev) => (prev + 1) % 18);
-    }, 650);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  // Gentle sequential wireframe block highlight (Source -> Document -> Extracted -> Guardrail)
   useEffect(() => {
     const prefersReduced =
       typeof window !== "undefined" &&
@@ -96,7 +47,7 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
 
     const timer = window.setInterval(() => {
       setActiveWireStep((prev) => (prev + 1) % 4);
-    }, 1500);
+    }, 1600);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -108,10 +59,14 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
     };
   }, []);
 
-  function triggerRun(nextPrompt: string) {
+  function triggerRun(nextPrompt: string, scrollToTrace = false) {
     const res = runAgentPromptSimulation(nextPrompt);
     setSimulation(res);
     const targetJson = JSON.stringify(res.jsonPayload, null, 2);
+
+    if (scrollToTrace && traceStageRef.current) {
+      traceStageRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
 
     const prefersReduced =
       typeof window !== "undefined" &&
@@ -129,7 +84,7 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
 
     setIsScanning(true);
     const start = performance.now();
-    const duration = 380;
+    const duration = 360;
 
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / duration);
@@ -148,18 +103,18 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    triggerRun(promptInput);
+    triggerRun(promptInput, true);
   }
 
-  const cells = useMemo(() => {
-    const total = TILE_COLS * TILE_ROWS;
-    return Array.from({ length: total }, (_, idx) => {
-      const row = Math.floor(idx / TILE_COLS);
-      const col = idx % TILE_COLS;
-      const isCenterCutout = row >= 1 && row <= 3 && col >= 2 && col <= 8;
-      return { idx, row, col, isCenterCutout };
+  function handleHeroPointerMove(e: MouseEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    setSpotlight({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+      active: true,
     });
-  }, []);
+  }
 
   return (
     <section
@@ -167,133 +122,79 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
       className="relative border-b border-[var(--border-faint)] bg-[var(--background-base)]"
       aria-labelledby="hero-heading"
     >
-      <div className="relative mx-auto max-w-[1160px] border-x border-[var(--border-faint)]">
+      <div className={FULL_BLEED_FRAME}>
         <GridIntersectionConnectors position="bottom" />
 
-        {/* TOP HERO MATRIX STAGE */}
-        <div className="relative overflow-hidden border-b border-[var(--border-faint)] px-5 pt-14 pb-12 sm:px-8 sm:pt-20 sm:pb-16">
+        {/* FULL-SCREEN HERO MATRIX STAGE — ENTIRE HERO + PROMPT BAR ABOVE THE FOLD */}
+        <div
+          onMouseMove={handleHeroPointerMove}
+          onMouseLeave={() => setSpotlight((prev) => ({ ...prev, active: false }))}
+          className="relative flex min-h-[calc(100svh-65px)] flex-col justify-center overflow-hidden border-b border-[var(--border-faint)] px-5 py-8 sm:px-8 lg:py-10"
+        >
           <CurvyCorners />
 
-          {/* Interactive Dot-Matrix Pixel Tile Backdrop (Desktop) */}
+          {/* Architectural Warm-Ember Studio Radial Halo (Subtle, On-Brand Obsidian + Flame) */}
           <div
-            className="pointer-events-auto absolute inset-0 hidden grid-cols-11 grid-rows-5 lg:grid"
+            className="pointer-events-none absolute inset-0"
             aria-hidden="true"
-            onMouseLeave={() => setHoveredCell(null)}
-          >
-            {cells.map(({ idx, row, col, isCenterCutout }) => {
-              if (isCenterCutout) {
-                return <div key={idx} className="pointer-events-none" />;
-              }
-              const isHovered = hoveredCell === idx;
-              const isNeighbor =
-                hoveredCell !== null &&
-                Math.abs(Math.floor(hoveredCell / TILE_COLS) - row) +
-                  Math.abs((hoveredCell % TILE_COLS) - col) ===
-                  1;
-              const isMosaic = idx === 8 || idx === 45;
-              const isTree = idx === 33;
-              const isWaveHit = (row + col) % 15 === waveTick % 15;
-              const isCrosshair = idx === 22 || isWaveHit;
+            style={{
+              background:
+                "radial-gradient(56% 52% at 50% 46%, rgba(250, 93, 25, 0.12) 0%, rgba(250, 93, 25, 0.035) 45%, rgba(10, 10, 10, 0) 78%)",
+            }}
+          />
 
-              let variant: "mosaic" | "tree" | "crosshair" | "dot" = "dot";
-              if (isMosaic || isHovered) variant = "mosaic";
-              else if (isTree) variant = "tree";
-              else if (isCrosshair || isNeighbor) variant = "crosshair";
+          {/* Interactive Cursor-Reactive Spotlight on the Architectural Grid */}
+          <div
+            className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+            aria-hidden="true"
+            style={{
+              opacity: spotlight.active ? 1 : 0,
+              background: `radial-gradient(400px circle at ${spotlight.x}% ${spotlight.y}%, rgba(250, 93, 25, 0.13), transparent 68%)`,
+            }}
+          />
 
-              return (
-                <div
-                  key={idx}
-                  onMouseEnter={() => setHoveredCell(idx)}
-                  className={`flex items-center justify-center border-r border-b border-[#181818] transition-colors duration-300 ${
-                    isHovered
-                      ? "bg-[var(--surface-raised)]"
-                      : isMosaic
-                        ? "bg-[var(--background-lighter)]"
-                        : isNeighbor || isWaveHit
-                          ? "bg-[var(--heat-4)]"
-                          : "bg-transparent"
-                  }`}
-                >
-                  <PixelGlyph variant={variant} />
-                </div>
-              );
-            })}
-          </div>
+          {/* Rich 10-Glyph Architectural Tile Matrix + Signal Beams + Click Ripple */}
+          <HeroMatrixGrid />
 
-          {/* Corner Hairline Coordinate Annotations */}
-          <span
-            className="pointer-events-none absolute top-4 left-5 hidden font-mono text-[10px] tracking-[0.14em] text-[#454545] lg:block"
-            aria-hidden="true"
-          >
-            [ 200 OK ]
-          </span>
-          <span
-            className="pointer-events-none absolute top-4 right-5 hidden font-mono text-[10px] tracking-[0.14em] text-[#454545] lg:block"
-            aria-hidden="true"
-          >
-            [ RETRIEVE ]
-          </span>
-          <span
-            className="pointer-events-none absolute bottom-4 left-5 hidden font-mono text-[10px] tracking-[0.14em] text-[#454545] lg:block"
-            aria-hidden="true"
-          >
-            [ .JSON ]
-          </span>
-          <span
-            className="pointer-events-none absolute right-5 bottom-4 hidden font-mono text-[10px] tracking-[0.14em] text-[#454545] lg:block"
-            aria-hidden="true"
-          >
-            [ .MD ]
-          </span>
-
-          {/* Exact Firecrawl 47px Circular Star Orbit Anchors */}
-          <HeroStarMedallion className="absolute top-[104px] left-[16.5%] z-10 hidden lg:flex" />
-          <HeroStarMedallion className="absolute top-[104px] right-[16.5%] z-10 hidden lg:flex" />
+          {/* Flanking Orbital Star Medallions */}
+          <HeroStarMedallion className="absolute top-[19%] left-[17.5%] z-10 hidden lg:flex" />
+          <HeroStarMedallion className="absolute top-[19%] right-[17.5%] z-10 hidden lg:flex" />
 
           {/* CENTERED FOCAL HERO COPY */}
-          <div className="relative z-10 mx-auto flex max-w-[740px] flex-col items-center pt-4 text-center">
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="mb-5 rounded-md border border-[var(--border-faint)] bg-[var(--background-base)]/95 px-3 py-1 font-mono text-[12px] tracking-[0.04em] text-[#A3A3A3]"
-            >
-              Fixed-scope builds · Deployed inside your cloud · 100% code ownership
-            </motion.p>
-
+          <div className="pointer-events-none relative z-10 mx-auto flex w-full max-w-[780px] flex-col items-center text-center">
             <motion.h1
               id="hero-heading"
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-              className="text-balance text-[clamp(2.35rem,5.2vw,4.15rem)] leading-[1.06] font-semibold tracking-[-0.04em] text-[#FFFFFF]"
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-auto text-balance text-[clamp(2.35rem,4.9vw,4.3rem)] leading-[1.05] font-semibold tracking-[-0.042em] text-[#FFFFFF]"
             >
-              Production agents built to{" "}
-              <span className="text-[var(--heat-100)]">ship</span>
+              Production multi-agent systems,{" "}
+              <span className="text-[var(--heat-100)]">built to ship</span>
             </motion.h1>
 
             <motion.p
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.48, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-5 max-w-[560px] text-[15.5px] leading-[1.6] text-[#A3A3A3] sm:text-[16.5px]"
+              transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-auto mt-4 max-w-[590px] text-[15.5px] leading-[1.6] text-[#B3B3B3] sm:text-[17.5px]"
             >
-              DeepInference engineers cited document search, approval-gated copilots, and
-              multi-agent workflows with CI evals and Postgres checkpoints.
+              We engineer cited document search, approval-gated copilots, and durable background
+              agents that run inside your own cloud—with 100% code ownership.
             </motion.p>
 
             <motion.div
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.48, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-7 flex flex-wrap items-center justify-center gap-3"
+              transition={{ duration: 0.45, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-auto mt-6 flex flex-wrap items-center justify-center gap-3"
             >
               <motion.button
-                whileHover={{ scale: 1.02 }}
+                whileHover={{ scale: 1.025 }}
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={onBookScopeCall}
-                className="inline-flex h-11 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[var(--heat-100)] px-5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#FF6B2B]"
+                className="inline-flex h-11 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[var(--heat-100)] px-5 text-[14px] font-medium text-white shadow-[0_8px_28px_rgba(250,93,25,0.28)] transition-colors duration-150 hover:bg-[#FF6B2B]"
               >
                 <span>Book a Scope Call</span>
                 <ArrowRight size={15} aria-hidden="true" />
@@ -302,41 +203,47 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
               <motion.a
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                href="https://github.com/bruce12-glitch/DeepInference.ai"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-faint)] bg-[var(--background-lighter)] px-4 text-[14px] font-medium text-[#E5E5E5] transition-colors duration-150 hover:border-[var(--border-loud)] hover:text-white"
+                href="#work"
+                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-muted)] bg-[var(--background-lighter)]/90 px-4 text-[14px] font-medium text-[#E5E5E5] transition-colors duration-150 hover:border-[var(--border-loud)] hover:text-white"
               >
-                <Github size={15} aria-hidden="true" />
-                <span>Inspect GitHub</span>
+                <span>See worked examples</span>
+                <ArrowDown size={14} className="text-[var(--heat-100)]" aria-hidden="true" />
               </motion.a>
             </motion.div>
 
-            {/* SIGNATURE CRISP WHITE-FRAMED INTERACTIVE PROMPT BAR */}
+            {/* CRISP WHITE-FRAMED INTERACTIVE PROMPT CONSOLE (100% ABOVE THE FOLD) */}
             <motion.div
-              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              initial={{ opacity: 0, y: 16, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.52, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-9 w-full max-w-[600px] rounded-[20px] bg-[#F4F4F5] p-[5px] shadow-[0_24px_64px_rgba(0,0,0,0.75)]"
+              transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-auto relative mt-7 w-full max-w-[660px] overflow-hidden rounded-[20px] bg-gradient-to-b from-[#FFFFFF] to-[#E4E4E7] p-[5px] shadow-[0_24px_70px_rgba(0,0,0,0.8),0_0_48px_rgba(250,93,25,0.14)]"
             >
+              {/* Subtle flame shimmer traveling across the white frame top edge */}
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden"
+                aria-hidden="true"
+              >
+                <span className="block h-full w-40 bg-gradient-to-r from-transparent via-[var(--heat-100)] to-transparent animate-shimmer-line" />
+              </div>
+
               <form
                 onSubmit={handleSubmit}
-                className="flex flex-col rounded-[15px] bg-[#101010] p-3.5 text-left"
+                className="relative flex flex-col rounded-[15px] bg-[#0F0F0F] p-3.5 text-left"
               >
                 <label htmlFor="hero-agent-prompt" className="sr-only">
-                  Ask the agent workflow simulator
+                  Try a sample agent workflow prompt
                 </label>
                 <input
                   id="hero-agent-prompt"
                   type="text"
                   value={promptInput}
                   onChange={(e) => setPromptInput(e.target.value)}
-                  placeholder="Ask agent to check early cancellation clauses in MSA_2026.pdf..."
+                  placeholder="Ask about early cancellation clauses in MSA_2026.pdf..."
                   className="w-full bg-transparent px-1.5 py-1.5 text-[14px] text-[#F5F5F4] placeholder-[#737373] focus:outline-none"
                 />
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-faint)] pt-3">
-                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Preset prompts">
+                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sample prompts">
                     {HERO_PRESET_PROMPTS.map((preset) => {
                       const active = promptInput === preset.prompt;
                       return (
@@ -345,7 +252,7 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
                           type="button"
                           onClick={() => {
                             setPromptInput(preset.prompt);
-                            triggerRun(preset.prompt);
+                            triggerRun(preset.prompt, false);
                           }}
                           className={`relative cursor-pointer rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
                             active
@@ -382,39 +289,65 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
           </div>
         </div>
 
-        {/* LIVE WIREFRAME BROWSER -> STRUCTURED JSON SPLIT STAGE */}
-        <div className="bg-[var(--background-base)] p-5 sm:p-8" data-testid="hero-wireframe-stage">
+        {/* WORKED EXAMPLE TRACE: LIVE INPUT -> AGENT STEPS -> VERIFIED JSON */}
+        <div
+          ref={traceStageRef}
+          className="relative bg-[var(--background-base)] p-4 sm:p-8"
+          data-testid="hero-wireframe-stage"
+        >
+          <SectionBeamDivider delaySec={0.5} />
           <div className="relative overflow-hidden rounded-xl border border-[var(--border-faint)] bg-[var(--background-lighter)]">
             <CurvyCorners />
 
-            {/* Window Top Chrome */}
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-faint)] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-faint)] px-4 py-3 sm:px-6">
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
                   <span className="h-2.5 w-2.5 rounded-full border border-[var(--border-muted)]" />
                   <span className="h-2.5 w-2.5 rounded-full border border-[var(--border-muted)]" />
                   <span className="h-2.5 w-2.5 rounded-full border border-[var(--border-muted)]" />
                 </div>
-                <span className="truncate rounded-md border border-[var(--border-faint)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] whitespace-nowrap text-[#A3A3A3]">
+                <span className="truncate rounded-md border border-[var(--border-faint)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] whitespace-nowrap text-[#D4D4D4]">
                   {simulation.endpoint}
                 </span>
               </div>
-              <span className="shrink-0 font-mono text-[11px] whitespace-nowrap text-[#737373] tabular-nums">
-                {simulation.latencyMs} ms
-                <span className="hidden sm:inline"> · [ .JSON ]</span>
-              </span>
+
+              <div className="flex flex-wrap items-center gap-1 font-mono text-[10.5px]" aria-label="Agent execution steps">
+                {["1. Source", "2. Locate", "3. Extract", "4. Verify"].map((stepLabel, idx) => {
+                  const isStepActive = activeWireStep === idx;
+                  return (
+                    <button
+                      key={stepLabel}
+                      type="button"
+                      onClick={() => setActiveWireStep(idx)}
+                      className={`relative cursor-pointer rounded px-2 py-0.5 transition-colors ${
+                        isStepActive
+                          ? "text-[var(--heat-100)]"
+                          : "text-[#666666] hover:text-[#B3B3B3]"
+                      }`}
+                    >
+                      {isStepActive && (
+                        <motion.span
+                          layoutId="hero-trace-step"
+                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded border border-[var(--heat-40)] bg-[var(--heat-12)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">{stepLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Split Grid: Left Document/Page Wireframe <-> Right Structured JSON */}
             <div className="grid grid-cols-1 lg:grid-cols-12">
-              {/* Left Wireframe Panel with continuous animated scan sweep */}
-              <div className="relative overflow-hidden border-b border-[var(--border-faint)] p-5 sm:p-6 lg:col-span-6 lg:border-r lg:border-b-0">
+              {/* Left Document / Tool Step Breakdown */}
+              <div className="relative overflow-hidden border-b border-[var(--border-faint)] p-5 sm:p-7 lg:col-span-6 lg:border-r lg:border-b-0">
                 <div
                   className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px] bg-gradient-to-r from-transparent via-[var(--heat-100)] to-transparent shadow-[0_0_16px_var(--heat-100)] animate-scan-sweep"
                   aria-hidden="true"
                 />
 
-                {/* Wireframe Navbar Skeleton */}
                 <div
                   className={`flex flex-wrap items-center justify-between gap-3 border-b pb-4 transition-colors duration-300 ${
                     activeWireStep === 0 ? "border-[var(--heat-40)]" : "border-[#1c1c1c]"
@@ -442,12 +375,11 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
                   </div>
                 </div>
 
-                {/* Wireframe Structured Rows */}
                 <div className="mt-6 space-y-5">
-                  <div className="grid grid-cols-[96px_1fr] items-start gap-3">
+                  <div className="grid grid-cols-[92px_1fr] items-start gap-3">
                     <span className="font-mono text-[11px] text-[#737373]">Document</span>
                     <div
-                      className={`rounded-md border px-3 py-2 text-[13px] font-medium text-[#E5E5E5] transition-colors duration-300 ${
+                      className={`rounded-md border px-3 py-2 text-[13.5px] font-medium text-[#E5E5E5] transition-colors duration-300 ${
                         activeWireStep === 1
                           ? "border-[var(--heat-40)] bg-[var(--heat-8)]"
                           : "border-[var(--border-faint)] bg-[var(--surface)]"
@@ -457,10 +389,10 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-[96px_1fr] items-start gap-3">
+                  <div className="grid grid-cols-[92px_1fr] items-start gap-3">
                     <span className="font-mono text-[11px] text-[#737373]">Extracted</span>
                     <div
-                      className={`rounded-md border px-3 py-2.5 text-[13px] leading-[1.55] text-[#A3A3A3] transition-colors duration-300 ${
+                      className={`rounded-md border px-3 py-2.5 text-[13.5px] leading-[1.55] text-[#A3A3A3] transition-colors duration-300 ${
                         activeWireStep === 2
                           ? "border-[var(--heat-40)] bg-[var(--heat-4)] text-[#E5E5E5]"
                           : "border-[var(--border-faint)] bg-[var(--background-base)]"
@@ -470,8 +402,8 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-[96px_1fr] items-center gap-3">
-                    <span className="font-mono text-[11px] text-[#737373]">Guardrail</span>
+                  <div className="grid grid-cols-[92px_1fr] items-center gap-3">
+                    <span className="font-mono text-[11px] text-[#737373]">Check</span>
                     <div className="flex flex-wrap items-center gap-3">
                       <span
                         className={`rounded-md border px-3 py-1 font-mono text-[11.5px] text-[var(--heat-100)] transition-colors duration-300 ${
@@ -482,26 +414,26 @@ export function FireHero({ onBookScopeCall }: FireHeroProps) {
                       >
                         {simulation.pageAction}
                       </span>
-                      <span className="font-mono text-[11px] text-[#666666]">
-                        strict schema · zero retention
+                      <span className="font-mono text-[11px] text-[#737373]">
+                        Schema checked · runs in your cloud
                       </span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Right Structured JSON Output Panel */}
-              <div className="flex flex-col justify-between bg-[#080808] p-5 sm:p-6 lg:col-span-6">
+              {/* Right Structured Output Panel */}
+              <div className="flex flex-col justify-between bg-[#080808] p-5 sm:p-7 lg:col-span-6">
                 <pre
-                  className="overflow-x-auto font-mono text-[12px] leading-[1.65] text-[#D4D4D4] tabular-nums"
+                  className="overflow-x-auto font-mono text-[12.5px] leading-[1.65] text-[#D4D4D4] tabular-nums"
                   data-testid="hero-json-output"
                 >
-                  <code>{displayJson}</code>
+                  <SyntaxHighlightedCode code={displayJson} mode="json" />
                 </pre>
 
                 <div className="mt-5 flex items-center justify-between border-t border-[var(--border-faint)] pt-3">
                   <span className="font-mono text-[11px] text-[#666666]">
-                    Pydantic schema validated
+                    Validated with Pydantic
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-mono text-[12px] font-medium text-[var(--heat-100)]">
                     {isScanning ? (

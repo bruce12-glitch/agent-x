@@ -1,18 +1,18 @@
 export const HERO_PRESET_PROMPTS = [
   {
     id: "rag",
-    label: "Contract RAG",
-    prompt: "Can Acme cancel our MSA contract early during Year 1, and what notice applies?",
+    label: "Contract search",
+    prompt: "Can Acme cancel our MSA early during Year 1, and what notice is required?",
   },
   {
     id: "monitor",
-    label: "Changelog Diff",
-    prompt: "Monitor 14 vendor API changelogs and extract breaking changes since yesterday",
+    label: "Docs monitor",
+    prompt: "Check our watched vendor API changelogs for breaking changes since yesterday",
   },
   {
     id: "approval",
-    label: "Refund Gate",
-    prompt: "Check duplicate $450 charge on invoice #88421 and pause refund for approval",
+    label: "Refund approval",
+    prompt: "Verify the duplicate $450 charge on invoice #88421 and pause refund for approval",
   },
 ];
 
@@ -26,31 +26,31 @@ export interface UseCaseTabItem {
 export const USE_CASE_TABS: UseCaseTabItem[] = [
   {
     id: "search",
-    title: "Cited document search",
+    title: "Agentic RAG with citations",
     description:
-      "Query private PDFs, wikis, and clauses with page-level citations and strict abstention.",
-    actionLabel: "Inspect RAG",
+      "Search internal PDFs, contracts, and wikis with page-level citations and explicit abstention when evidence is missing.",
+    actionLabel: "View worked example",
   },
   {
     id: "monitor",
     title: "Web & changelog monitor",
     description:
-      "Track vendor docs and regulatory pages on a schedule and extract structured diffs.",
-    actionLabel: "Inspect monitor",
+      "Track vendor docs and regulatory updates on a schedule, skip unchanged pages by hash, and extract structured diffs.",
+    actionLabel: "View worked example",
   },
   {
     id: "approval",
-    title: "Approval-gated router",
+    title: "Approval-gated copilot",
     description:
-      "Triage billing or ops tickets, draft API writes, and pause in Postgres for human sign-off.",
-    actionLabel: "Inspect workflow",
+      "Check live records through read-only tools, draft an API write, and pause in Postgres until a teammate approves.",
+    actionLabel: "View worked example",
   },
   {
     id: "cli",
-    title: "Ship with MCP & CLI",
+    title: "MCP server & CLI",
     description:
-      "Connect typed tool servers directly to Cursor, Claude Code, or your internal FastAPI apps.",
-    actionLabel: "Inspect MCP",
+      "Expose typed, schema-validated internal tools to Cursor, Claude Code, or your own FastAPI backend.",
+    actionLabel: "View commands",
   },
 ];
 
@@ -83,12 +83,12 @@ result = graph.invoke(
     jsonOutput: `{
   "status": "verified",
   "steps_used": "3/6",
-  "latency_ms": 440,
   "answer": "Capped at 2x annual fees (DPA_2026.pdf, p. 9).",
   "citations": [
-    { "file": "DPA_2026.pdf", "page": 9, "score": 0.95 },
-    { "file": "MSA_2026.pdf", "page": 12, "score": 0.81 }
-  ]
+    { "file": "DPA_2026.pdf", "page": 9 },
+    { "file": "MSA_2026.pdf", "page": 12 }
+  ],
+  "unsupported_claims": 0
 }`,
   },
   {
@@ -134,8 +134,8 @@ export const billingTools = createMcpServer({
     "schema": "BreakingChangeV1"
   }'`,
     jsonOutput: `{
-  "urls_scanned": 14,
-  "unchanged_zero_tokens": 13,
+  "urls_checked": 14,
+  "unchanged_skipped": 13,
   "changes_detected": 1,
   "diff": {
     "route": "/v1/payment_intents",
@@ -148,37 +148,21 @@ export const billingTools = createMcpServer({
     id: "cli",
     label: "CLI",
     filename: "terminal",
-    code: `# Scaffold typed LangGraph + MCP server in your repo
+    code: `# Scaffold a typed LangGraph + MCP service in your repo
 npx deepinference-mcp init --langgraph --postgres
 
-# Run deterministic 50-case citation regression suite
-deepinference eval run --suite ./evals/contracts.yaml --fail-under 0.94
+# Run the regression eval suite in CI before shipping
+deepinference eval run --suite ./evals/contracts.yaml
 
-# Deploy container directly into your AWS or GCP VPC
+# Deploy inside your own AWS, GCP, or on-prem VPC
 deepinference deploy --target vpc --zero-retention`,
     jsonOutput: `{
   "suite": "contracts.yaml",
-  "cases_passed": "49/50",
-  "citation_precision": 0.98,
-  "abstention_accuracy": 1.0,
-  "p95_latency_ms": 482,
+  "checks": ["citation_grounding", "abstention", "schema_strictness"],
+  "checkpoint_store": "postgres",
   "ci_gate": "PASS"
 }`,
   },
-];
-
-export const RETRIEVAL_BENCHMARKS = [
-  { name: "Hybrid + Rerank (DeepInference)", score: 96, highlight: true },
-  { name: "Dense Vector Only", score: 78, highlight: false },
-  { name: "BM25 Keyword Only", score: 71, highlight: false },
-];
-
-export const LIVE_ENDPOINT_LATENCIES = [
-  { route: "/v1/rag/query", retrieveMs: "112 ms", verifyMs: "240 ms" },
-  { route: "/v1/crawl/diff", retrieveMs: "184 ms", verifyMs: "198 ms" },
-  { route: "/v1/mcp/refund", retrieveMs: "152 ms", verifyMs: "38 ms" },
-  { route: "/v1/eval/suite", retrieveMs: "96 ms", verifyMs: "164 ms" },
-  { route: "/v1/acl/scope", retrieveMs: "11 ms", verifyMs: "14 ms" },
 ];
 
 export const HARD_PARTS_DOCS = [
@@ -187,7 +171,7 @@ export const HARD_PARTS_DOCS = [
     filename: "MSA_2026.pdf",
     url: "s3://legal-vault/MSA_2026.pdf",
     format: "PDF",
-    chunks: "42 clauses · 27 pages",
+    chunks: "Clauses & page offsets",
     outputSnippet: '{"clause": "11.2", "notice_days": 60, "page": 14}',
   },
   {
@@ -195,7 +179,7 @@ export const HARD_PARTS_DOCS = [
     filename: "DPA_Annex.docx",
     url: "s3://legal-vault/DPA_Annex.docx",
     format: "DOCX",
-    chunks: "19 tables · 11 pages",
+    chunks: "Tables & exhibits",
     outputSnippet: '{"liability_cap": "2x_annual_fees", "page": 9}',
   },
   {
@@ -203,7 +187,7 @@ export const HARD_PARTS_DOCS = [
     filename: "API_Changelog.md",
     url: "https://docs.vendor.dev/changelog.md",
     format: "MD",
-    chunks: "SHA-256 diff · 420 tokens",
+    chunks: "SHA-256 hash diff",
     outputSnippet: '{"breaking": true, "cutoff": "2027-02-01"}',
   },
 ];
@@ -213,74 +197,98 @@ export interface ToolActionTile {
   label: string;
   detail: string;
   command: string;
+  guardrail: string;
+  onFailure: string;
 }
 
 export const TOOL_ACTION_TILES: ToolActionTile[] = [
   {
     id: "search",
-    label: "Search",
-    detail: "Combine BM25 keyword lookup and pgvector similarity filtered by tenant ACLs.",
+    label: "Hybrid Search",
+    detail: "Runs keyword (BM25) and vector (pgvector) search together, filtered by user permissions before retrieval.",
     command: "hybrid_search(tenant='acme', top_k=30)",
+    guardrail: "Tenant ACL enforced · 1.5s timeout",
+    onFailure: "Retries once, then returns empty context",
   },
   {
     id: "rerank",
     label: "Rerank",
-    detail: "Score candidate spans with a cross-encoder and drop anything below the 0.72 floor.",
+    detail: "Scores candidate passages with a cross-encoder so only high-confidence excerpts reach the model.",
     command: "rerank_spans(min_score=0.72, keep=3)",
+    guardrail: "Confidence floor 0.72 · max 3 spans",
+    onFailure: "Abstains cleanly instead of guessing",
   },
   {
     id: "verify",
-    label: "Verify",
-    detail: "Check every generated claim against source page offsets via strict Pydantic schemas.",
+    label: "Citation Check",
+    detail: "Matches every factual claim in the draft answer back to an exact document ID and page number.",
     command: "verify_citations(strict=true, unsupported=0)",
+    guardrail: "Strict Pydantic schema · 0 uncited claims",
+    onFailure: "Flags unverified sentence and refuses reply",
   },
   {
     id: "pause",
-    label: "Pause",
-    detail: "Persist full graph state in Postgres and wait for human approval before writes.",
-    command: "langgraph.interrupt(queue='finance-approvals')",
+    label: "Approval Gate",
+    detail: "Saves the full workflow state in Postgres and pauses until a teammate approves the action.",
+    command: "checkpoint.pause(queue='finance-leads')",
+    guardrail: "Zero external writes while paused",
+    onFailure: "Expires safely after 24h with alert",
   },
   {
     id: "diff",
-    label: "Hash diff",
-    detail: "Compare SHA-256 page digests so unchanged docs spend zero LLM tokens.",
+    label: "Page Diff",
+    detail: "Compares SHA-256 hashes of watched pages so unchanged documentation never wastes model calls.",
     command: "sha256_gate(urls=14) -> 13 skipped",
+    guardrail: "Deterministic hash check before LLM",
+    onFailure: "Logs fetch status and retries next cycle",
   },
   {
     id: "schema",
-    label: "Schema",
-    detail: "Validate every tool input and output with extra='forbid' before hitting live APIs.",
+    label: "Schema Guard",
+    detail: "Validates every tool input against a strict Zod or Pydantic contract, rejecting unexpected fields.",
     command: "validate_payload(schema='RefundDraftV1')",
+    guardrail: "Extra fields rejected at boundary",
+    onFailure: "Returns structured validation error",
   },
   {
     id: "retry",
-    label: "Idempotent",
-    detail: "Attach UUIDv4 idempotency keys and exponential backoff to every external mutation.",
+    label: "Idempotency",
+    detail: "Attaches a unique UUIDv4 key to every write call so network retries never charge or trigger twice.",
     command: "mcp.call(key='ref-T4092-v1', retries=3)",
+    guardrail: "Single-execution lock · max 3 retries",
+    onFailure: "Routes unresolved call to dead-letter queue",
   },
   {
     id: "audit",
-    label: "Audit log",
-    detail: "Write immutable UTC trace records capturing actor, diff, and tool latency.",
+    label: "Audit Trail",
+    detail: "Writes an append-only UTC record capturing who approved the step, the exact payload, and trace ID.",
     command: "audit.append(trace_id='tr_91a', actor='ops')",
+    guardrail: "Append-only Postgres log · PII masked",
+    onFailure: "Blocks commit if audit write fails",
   },
 ];
 
-export const REPO_MODULES = [
+export const DELIVERY_PHASES = [
   {
-    name: "hybrid-rerank-rag",
-    summary: "BM25 + pgvector retrieval with strict page-level citation validation",
-    tag: "Python · FastAPI",
+    step: "01",
+    title: "Scope & evaluation dataset",
+    summary:
+      "We map your exact workflow, permissions, and failure modes, then assemble a 50-case evaluation set from real documents or tickets.",
+    output: "Written spec + eval set",
   },
   {
-    name: "langgraph-hitl-checkpoint",
-    summary: "Postgres-backed interrupt and resume workflow for approval-gated API writes",
-    tag: "LangGraph · Postgres",
+    step: "02",
+    title: "Build & checkpoint in code",
+    summary:
+      "We implement the typed LangGraph workflow, hybrid retrieval or MCP tool server, Postgres checkpoints, and strict Pydantic schemas inside your repo.",
+    output: "Tested Python / TypeScript",
   },
   {
-    name: "mcp-idempotent-tools",
-    summary: "Typed MCP server templates with UUIDv4 idempotency and dead-letter replay",
-    tag: "TypeScript · MCP",
+    step: "03",
+    title: "Cloud deploy & team handoff",
+    summary:
+      "We deploy inside your AWS, GCP, or on-prem cloud using your own API keys, verify CI evals pass, and walk your engineers through every runbook.",
+    output: "100% code & key ownership",
   },
 ];
 
@@ -301,37 +309,37 @@ export const CATEGORIZED_FAQS: CategorizedFaqGroup[] = [
       {
         question: "Where does our company data go?",
         answer:
-          "It stays inside your cloud (AWS, GCP, Azure, or on-prem). We configure zero-data-retention API endpoints, filter document permissions before search, and never store your data on our servers.",
+          "It stays inside your cloud (AWS, GCP, Azure, or on-prem). We configure zero-data-retention API endpoints, enforce document permissions before search, and never store your data on our servers.",
       },
     ],
   },
   {
-    category: "Architecture & Reliability",
+    category: "Reliability & Maintenance",
     items: [
       {
         question: "What happens if a workflow breaks after launch?",
         answer:
-          "Every build ships with hard step caps, a dead-letter queue for failed tool calls, and a regression eval suite you can run before any prompt or model update. A 30-day bug warranty is included.",
+          "Every build ships with hard step caps, a dead-letter queue for failed tool calls, and a regression eval suite you can run in CI before any prompt or model change. A 30-day bug warranty is included.",
       },
       {
         question: "Why LangGraph, Pydantic AI, and MCP instead of no-code builders?",
         answer:
-          "Typed Python and TypeScript give you version control, deterministic CI tests, Postgres crash recovery, and clean code handoff—without vendor lock-in or opaque workflow nodes.",
+          "Typed Python and TypeScript give your engineers Git version control, automated tests, Postgres crash recovery, and clean handoff—without vendor lock-in or fragile drag-and-drop graphs.",
       },
     ],
   },
   {
-    category: "Pricing & Retainers",
+    category: "Scope & Retainers",
     items: [
       {
         question: "Do we need an ongoing monthly retainer?",
         answer:
-          "No. Every tier ends with clean docs, runbooks, and a live handoff so your engineers can own it. If you want ongoing eval tuning or new tool integrations later, we offer an optional $2,500/mo retainer.",
+          "No. Every tier ends with clean documentation, runbooks, and a live handoff so your team can run it independently. An optional $2,500/mo retainer is available if you want ongoing eval tuning or new connectors later.",
       },
       {
         question: "How do scheduling and payments work?",
         answer:
-          "Start with a 20-minute Cal.com call to review one workflow and confirm scope. Fixed-scope builds are billed 50% upfront and 50% when the agreed eval suite passes via Stripe or Razorpay.",
+          "We start with a 20-minute Cal.com call to review one workflow and agree on deliverables. Fixed-scope builds are billed 50% upfront and 50% when the evaluation suite passes, via Stripe or Razorpay.",
       },
     ],
   },

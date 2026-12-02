@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { ArrowUpRight, ChevronDown, Github } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { CATEGORIZED_FAQS, REPO_MODULES } from "../data/fireContent";
+import { CATEGORIZED_FAQS, DELIVERY_PHASES } from "../data/fireContent";
 import {
   CurvyCorners,
+  FULL_BLEED_FRAME,
   GridIntersectionConnectors,
   RevealBlock,
-  SectionIndexRail,
+  SectionBeamDivider,
 } from "./FireGridChrome";
 
 export function OpenSourceAndFaqSection() {
@@ -14,91 +15,74 @@ export function OpenSourceAndFaqSection() {
 
   return (
     <>
-      {/* BUILT IN THE OPEN — GITHUB SHOWCASE BAND */}
+      {/* HOW EVERY BUILD SHIPS */}
       <section
         className="border-b border-[var(--border-faint)] bg-[var(--background-base)]"
-        aria-labelledby="open-source-heading"
+        aria-labelledby="delivery-process-heading"
       >
-        <div className="relative mx-auto max-w-[1160px] border-x border-[var(--border-faint)] px-5 py-16 sm:px-8 sm:py-20">
+        <div className={`${FULL_BLEED_FRAME} px-5 py-14 sm:px-8 sm:py-16`}>
+          <SectionBeamDivider delaySec={2.8} />
           <GridIntersectionConnectors position="bottom" />
 
-          <RevealBlock className="mx-auto max-w-[680px] text-center">
-            <p className="font-mono text-[11.5px] text-[#737373]">Inspect every line</p>
-            <h2
-              id="open-source-heading"
-              className="mt-2 text-balance text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
-            >
-              Built in the <span className="text-[var(--heat-100)]">open</span>
-            </h2>
-            <p className="mt-3.5 text-[15px] leading-[1.6] text-[#9A9A9A]">
-              Read our reference architectures, LangGraph checkpoint patterns, and evaluation
-              harnesses directly on GitHub before we ever write a line for your team.
-            </p>
-
-            <div className="mt-6 flex justify-center">
-              <motion.a
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                href="https://github.com/bruce12-glitch/DeepInference.ai"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--heat-100)] px-4 text-[13.5px] font-medium whitespace-nowrap text-white transition-colors hover:bg-[#FF6B2B]"
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+            <RevealBlock className="lg:col-span-4">
+              <h2
+                id="delivery-process-heading"
+                className="text-balance text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.12] font-semibold tracking-[-0.035em] text-white"
               >
-                <Github size={15} aria-hidden="true" />
-                <span>View on GitHub</span>
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </motion.a>
-            </div>
-          </RevealBlock>
+                How every build <span className="text-[var(--heat-100)]">ships</span>
+              </h2>
+              <p className="mt-3.5 max-w-[420px] text-[15px] leading-[1.6] text-[#9A9A9A]">
+                Straightforward engineering handoff—from written specification and test cases to a
+                live service running inside your own cloud.
+              </p>
+            </RevealBlock>
 
-          {/* Clean Repository Modules Preview Card */}
-          <RevealBlock
-            delay={0.08}
-            className="relative mx-auto mt-10 max-w-[760px] overflow-hidden rounded-xl border border-[var(--border-faint)] bg-[var(--background-lighter)]"
-          >
-            <CurvyCorners />
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-faint)] px-5 py-3.5">
-              <div className="flex items-center gap-2.5 font-mono text-[12.5px]">
-                <Github size={15} className="text-[#A3A3A3]" aria-hidden="true" />
-                <span className="font-medium text-white">bruce12-glitch / DeepInference.ai</span>
+            <RevealBlock
+              delay={0.06}
+              className="relative overflow-hidden rounded-xl border border-[var(--border-faint)] bg-[var(--background-lighter)] lg:col-span-8"
+            >
+              <CurvyCorners />
+              <div className="divide-y divide-[#1f1f1f]">
+                {DELIVERY_PHASES.map((phase, idx) => (
+                  <motion.div
+                    key={phase.step}
+                    initial={{ opacity: 0, x: -8 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.35, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                    className="group relative flex flex-col justify-between gap-3 px-6 py-5 transition-colors hover:bg-[var(--surface)] sm:flex-row sm:items-center"
+                  >
+                    <div className="flex items-start gap-4">
+                      <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--heat-40)] bg-[var(--heat-8)] font-mono text-[11px] font-medium text-[var(--heat-100)] transition-all duration-200 group-hover:scale-105 group-hover:border-[var(--heat-100)] group-hover:bg-[var(--heat-16)]">
+                        {phase.step}
+                      </span>
+                      <div>
+                        <h3 className="text-[15px] font-semibold text-white">{phase.title}</h3>
+                        <p className="mt-1 max-w-[520px] text-[13.5px] leading-[1.55] text-[#9A9A9A]">
+                          {phase.summary}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono text-[11.5px] text-[#A3A3A3] transition-colors group-hover:text-[var(--heat-100)] sm:ml-4">
+                      {phase.output}
+                    </span>
+                  </motion.div>
+                ))}
               </div>
-              <span className="font-mono text-[11.5px] text-[#737373]">Public repository</span>
-            </div>
-
-            <div className="divide-y divide-[#1f1f1f]">
-              {REPO_MODULES.map((mod) => (
-                <a
-                  key={mod.name}
-                  href="https://github.com/bruce12-glitch/DeepInference.ai"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex flex-col justify-between gap-2 px-5 py-4 transition-colors hover:bg-[var(--surface)] sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <p className="font-mono text-[13.5px] font-medium text-white group-hover:text-[var(--heat-100)] transition-colors">
-                      {mod.name}
-                    </p>
-                    <p className="mt-1 text-[13px] text-[#8E8E8E]">{mod.summary}</p>
-                  </div>
-                  <span className="shrink-0 font-mono text-[11.5px] text-[var(--heat-100)]">
-                    {mod.tag}
-                  </span>
-                </a>
-              ))}
-            </div>
-          </RevealBlock>
+            </RevealBlock>
+          </div>
         </div>
       </section>
 
-      {/* CATEGORIZED 2-COLUMN FAQ WITH SMOOTH ACCORDION MOTION */}
+      {/* QUESTIONS FOUNDERS ASK */}
       <section
         id="faq"
         className="border-b border-[var(--border-faint)] bg-[var(--background-base)]"
         aria-labelledby="faq-heading"
       >
-        <SectionIndexRail index="07" label="Common questions" />
-
-        <div className="relative mx-auto max-w-[1160px] border-x border-[var(--border-faint)]">
+        <div className={FULL_BLEED_FRAME}>
+          <SectionBeamDivider delaySec={0.8} />
           <GridIntersectionConnectors position="bottom" />
 
           <div className="border-b border-[var(--border-faint)] px-5 py-12 sm:px-8">
@@ -106,7 +90,7 @@ export function OpenSourceAndFaqSection() {
               id="faq-heading"
               className="text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.15] font-semibold tracking-[-0.03em] text-white"
             >
-              Frequently asked questions
+              Questions founders ask
             </h2>
           </div>
 
@@ -124,12 +108,25 @@ export function OpenSourceAndFaqSection() {
                     const key = `${groupIdx}-${itemIdx}`;
                     const isOpen = openKey === key;
                     return (
-                      <div key={item.question}>
+                      <div
+                        key={item.question}
+                        className={`relative transition-colors ${
+                          isOpen ? "bg-[var(--background-lighter)]/65" : ""
+                        }`}
+                      >
+                        {isOpen && (
+                          <motion.span
+                            layoutId="faq-active-line"
+                            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                            className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-[var(--heat-100)] via-[var(--heat-40)] to-transparent"
+                            aria-hidden="true"
+                          />
+                        )}
                         <button
                           type="button"
                           aria-expanded={isOpen}
                           onClick={() => setOpenKey(isOpen ? "" : key)}
-                          className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[var(--background-lighter)] sm:px-7"
+                          className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[var(--background-lighter)] sm:px-8"
                         >
                           <span className="text-[15px] font-medium text-[#F5F5F4]">
                             {item.question}
@@ -152,8 +149,8 @@ export function OpenSourceAndFaqSection() {
                               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                               className="overflow-hidden"
                             >
-                              <div className="px-5 pb-6 sm:px-7">
-                                <p className="max-w-[640px] text-[14.5px] leading-[1.65] text-[#9A9A9A]">
+                              <div className="px-5 pb-6 sm:px-8">
+                                <p className="max-w-[700px] text-[14.5px] leading-[1.65] text-[#9A9A9A]">
                                   {item.answer}
                                 </p>
                               </div>

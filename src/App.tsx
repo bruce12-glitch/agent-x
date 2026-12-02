@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
-import { AsciiOrangeBanner } from "./components/AsciiOrangeBanner";
-import { BenchmarksSection } from "./components/BenchmarksSection";
 import { FireFooter } from "./components/FireFooter";
 import { FireHeader } from "./components/FireHeader";
 import { FireHero } from "./components/FireHero";
 import { FirePricingSection } from "./components/FirePricingSection";
+import { FloatingScopeButton } from "./components/FloatingScopeButton";
 import { HardPartsSection } from "./components/HardPartsSection";
 import { OpenSourceAndFaqSection } from "./components/OpenSourceAndFaqSection";
 import { ScopeCallDialog } from "./components/ScopeCallDialog";
+import { ScrollProgressBar } from "./components/ScrollProgressBar";
 import { SdkWorkbenchSection } from "./components/SdkWorkbenchSection";
 import { UseCasesSection } from "./components/UseCasesSection";
 import type { ServiceTier } from "./data/siteContent";
@@ -43,20 +43,21 @@ export default function App() {
         Skip to content
       </a>
 
+      <ScrollProgressBar />
       <FireHeader onBookScopeCall={() => openScopeCall()} />
 
       <main id="main-content">
         <FireHero onBookScopeCall={() => openScopeCall()} />
         <UseCasesSection />
         <SdkWorkbenchSection />
-        <AsciiOrangeBanner onBookScopeCall={() => openScopeCall()} />
-        <BenchmarksSection />
         <HardPartsSection />
         <FirePricingSection onSelectTier={(tier) => openScopeCall(tier)} />
         <OpenSourceAndFaqSection />
       </main>
 
       <FireFooter onBookScopeCall={() => openScopeCall()} />
+
+      <FloatingScopeButton onBookScopeCall={() => openScopeCall()} />
 
       <ScopeCallDialog
         dialogRef={dialogRef}

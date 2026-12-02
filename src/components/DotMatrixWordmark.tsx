@@ -129,8 +129,8 @@ export function DotMatrixWordmark() {
       ctx.scale(pr, pr);
       ctx.clearRect(0, 0, cssW, cssH);
 
-      const pitch = Math.min((cssW * 0.94) / matrix.cols, (cssH * 0.82) / matrix.rows);
-      const baseRadius = Math.max(1.05, pitch * 0.37);
+      const pitch = Math.min((cssW * 0.94) / matrix.cols, (cssH * 0.84) / matrix.rows);
+      const baseRadius = Math.max(1.25, pitch * 0.41);
       const cx = cssW / 2;
       const cy = cssH / 2;
 
@@ -143,20 +143,19 @@ export function DotMatrixWordmark() {
         const x = cx + (d.c - matrix.centerCol) * pitch;
         const y = cy + (d.r - matrix.centerRow) * pitch;
 
-        // Interactive cursor proximity flame glow
+        // Interactive cursor proximity glow
         const dist = Math.hypot(x - pointerX, y - pointerY);
-        const cursorBoost = dist < 110 ? Math.pow(1 - dist / 110, 2) : 0;
+        const cursorBoost = dist < 120 ? Math.pow(1 - dist / 120, 2) : 0;
 
-        const heatMix = Math.min(1, wave * 0.88 + cursorBoost * 0.95);
-        const baseLum = 0.28 + 0.34 * (1 - d.normX * 0.35);
+        const crest = Math.min(1, wave * 0.85 + cursorBoost * 0.95);
 
-        // Blend dark graphite -> crisp off-white -> Firecrawl flame orange (#FA5D19)
-        const rCol = Math.round(baseLum * 210 * (1 - heatMix) + 250 * heatMix);
-        const gCol = Math.round(baseLum * 210 * (1 - heatMix) + 93 * heatMix);
-        const bCol = Math.round(baseLum * 210 * (1 - heatMix) + 25 * heatMix);
-        const alpha = Math.min(1, d.coverage * (0.65 + heatMix * 0.35));
+        // High-visibility luminous flame-orange base (#F26422 -> bright warm ember #FFA46E -> crisp ivory highlight)
+        const rCol = Math.round(238 + 17 * crest);
+        const gCol = Math.round(92 + 132 * crest);
+        const bCol = Math.round(30 + 165 * crest);
+        const alpha = Math.min(1, d.coverage * (0.86 + crest * 0.14));
 
-        const r = baseRadius * (0.82 + 0.18 * d.coverage) * (1 + heatMix * 0.22);
+        const r = baseRadius * (0.88 + 0.12 * d.coverage) * (1 + crest * 0.14);
 
         ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(3)})`;
         ctx.beginPath();
@@ -166,7 +165,7 @@ export function DotMatrixWordmark() {
       ctx.restore();
     };
 
-    drawFrame(0.32);
+    drawFrame(0.45);
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready

@@ -1,9 +1,15 @@
-import type { ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 
 /**
- * Exact Firecrawl 4-way curved grid intersection connector (22x21).
- * Anchors seamlessly at left/right vertical rail intersections.
+ * Full-screen architectural container class used across every band.
+ * Spans edge-to-edge with crisp outer hairline rails (no cramped narrow column).
+ */
+export const FULL_BLEED_FRAME =
+  "relative mx-2 sm:mx-4 lg:mx-6 border-x border-[var(--border-faint)]";
+
+/**
+ * Firecrawl 4-way curved grid intersection connector (22x21).
  */
 export function GridIntersectionConnectors({
   position = "bottom",
@@ -44,7 +50,24 @@ export function GridIntersectionConnectors({
 }
 
 /**
- * Exact Firecrawl inner curvy-rect corner fillets (11x11) rotated at all 4 corners.
+ * Subtle sweeping 1px luminous beam that glides across section hairline seams.
+ */
+export function SectionBeamDivider({ delaySec = 0 }: { delaySec?: number }) {
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1px] overflow-hidden"
+      aria-hidden="true"
+    >
+      <span
+        className="block h-full w-48 bg-gradient-to-r from-transparent via-[var(--heat-100)] to-transparent animate-section-beam"
+        style={{ animationDelay: `${delaySec}s` }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Inner curvy-rect corner fillets (11x11) rotated at all 4 corners.
  */
 export function CurvyCorners() {
   const path =
@@ -96,19 +119,30 @@ export function CurvyCorners() {
 }
 
 /**
- * Exact Firecrawl 47x47 circular hero star medallion with 4-point heat-orange star.
+ * 52x52 circular hero star medallion with rotating precision orbital dashed ring
+ * and pulsing 4-point heat-orange star.
  */
 export function HeroStarMedallion({ className = "" }: { className?: string }) {
   return (
     <div
-      className={`pointer-events-none flex h-[47px] w-[47px] items-center justify-center rounded-full bg-[var(--background-base)] ${className}`}
+      className={`pointer-events-none flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[var(--background-base)] shadow-[0_0_24px_rgba(250,93,25,0.14)] ${className}`}
       aria-hidden="true"
     >
-      <svg width="47" height="47" viewBox="0 0 47 47" fill="none">
-        <circle cx="23.5" cy="23.5" r="23" stroke="var(--border-muted)" />
-        <g className="origin-center animate-star-pulse" style={{ transformOrigin: "23.5px 24.5px" }}>
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+        <circle cx="26" cy="26" r="25" stroke="var(--border-muted)" />
+        <circle
+          cx="26"
+          cy="26"
+          r="20.5"
+          stroke="var(--heat-40)"
+          strokeWidth="0.9"
+          strokeDasharray="3 5"
+          className="origin-center animate-orbit-spin"
+          style={{ transformOrigin: "26px 26px" }}
+        />
+        <g className="origin-center animate-star-pulse" style={{ transformOrigin: "26px 26px" }}>
           <path
-            d="M24 18C24 21.3137 26.6863 24 30 24H34V25H30C26.6863 25 24 27.6863 24 31V35H23V31C23 27.6863 20.3137 25 17 25H13V24H17C20.3137 24 23 21.3137 23 18V14H24V18Z"
+            d="M26.5 19.5C26.5 22.8137 29.1863 25.5 32.5 25.5H36.5V26.5H32.5C29.1863 26.5 26.5 29.1863 26.5 32.5V36.5H25.5V32.5C25.5 29.1863 22.8137 26.5 19.5 26.5H15.5V25.5H19.5C22.8137 25.5 25.5 22.8137 25.5 19.5V15.5H26.5V19.5Z"
             fill="var(--heat-100)"
           />
         </g>
@@ -118,33 +152,44 @@ export function HeroStarMedallion({ className = "" }: { className?: string }) {
 }
 
 /**
- * Architectural section index rail with Firecrawl curved grid intersection connectors.
+ * Tactile cursor-reactive ember spotlight surface for cards and panels.
  */
-export function SectionIndexRail({
-  index,
-  total = "07",
-  label,
+export function SpotlightSurface({
+  children,
+  className = "",
+  intensity = 0.09,
 }: {
-  index: string;
-  total?: string;
-  label: string;
+  children: ReactNode;
+  className?: string;
+  intensity?: number;
 }) {
+  const [pos, setPos] = useState({ x: 50, y: 50, active: false });
+
+  function handleMove(e: MouseEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    setPos({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+      active: true,
+    });
+  }
+
   return (
-    <div className="border-b border-[var(--border-faint)]">
-      <div className="relative mx-auto flex max-w-[1160px] items-center justify-between border-x border-[var(--border-faint)] px-5 py-3 font-mono text-[11px] text-[#737373] sm:px-7">
-        <GridIntersectionConnectors position="top" />
-        <GridIntersectionConnectors position="bottom" />
-        <div className="flex items-center gap-3.5">
-          <span className="h-3 w-[2px] rounded-full bg-[var(--heat-100)]" aria-hidden="true" />
-          <span className="text-[var(--heat-100)] tabular-nums">
-            {index} / {total}
-          </span>
-          <span className="text-[#8E8E8E]">{label}</span>
-        </div>
-        <span className="hidden text-[10px] tracking-[0.12em] text-[#4a4a4a] uppercase sm:inline">
-          deepinference · spec
-        </span>
-      </div>
+    <div
+      onMouseMove={handleMove}
+      onMouseLeave={() => setPos((prev) => ({ ...prev, active: false }))}
+      className={`relative overflow-hidden ${className}`}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        aria-hidden="true"
+        style={{
+          opacity: pos.active ? 1 : 0,
+          background: `radial-gradient(320px circle at ${pos.x}% ${pos.y}%, rgba(250, 93, 25, ${intensity}), transparent 70%)`,
+        }}
+      />
+      {children}
     </div>
   );
 }
@@ -163,10 +208,10 @@ export function RevealBlock({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.42, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}

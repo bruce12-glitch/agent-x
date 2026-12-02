@@ -14,10 +14,18 @@ import { USE_CASE_TABS, type UseCaseTabItem } from "../data/fireContent";
 import { computeScrambleFrame } from "../utils/fireEngine";
 import {
   CurvyCorners,
+  FULL_BLEED_FRAME,
   GridIntersectionConnectors,
   RevealBlock,
-  SectionIndexRail,
+  SectionBeamDivider,
 } from "./FireGridChrome";
+
+const WORKFLOW_PIPE_STEPS: Record<UseCaseTabItem["id"], [string, string, string]> = {
+  search: ["hybrid_search", "rerank", "cite"],
+  monitor: ["fetch", "sha256_diff", "extract"],
+  approval: ["read_ledger", "draft_write", "pause_db"],
+  cli: ["mcp_init", "eval_ci", "vpc_deploy"],
+};
 
 const TAB_ICONS: Record<UseCaseTabItem["id"], typeof FileSearch> = {
   search: FileSearch,
@@ -27,18 +35,18 @@ const TAB_ICONS: Record<UseCaseTabItem["id"], typeof FileSearch> = {
 };
 
 const SEARCH_ROWS = [
-  { label: "Master Agreements", countNum: 14, unit: "clauses", source: "MSA_2026.pdf · p. 14" },
-  { label: "Data Processing Addenda", countNum: 8, unit: "spans", source: "DPA_2026.pdf · p. 9" },
-  { label: "Security Exhibits", countNum: 22, unit: "chunks", source: "SOC2_Annex.pdf · p. 4" },
-  { label: "Billing Policies", countNum: 6, unit: "rules", source: "Refund_SOP.md · L42" },
+  { label: "Master Agreements", countNum: 14, unit: "clauses" },
+  { label: "Data Processing Addenda", countNum: 8, unit: "spans" },
+  { label: "Security Exhibits", countNum: 22, unit: "chunks" },
+  { label: "Billing Policies", countNum: 6, unit: "rules" },
 ];
 
 const MONITOR_EXTRACT_ROWS = [
   { label: "Watched endpoints", value: "14 URLs", detail: "stripe.com/docs/upgrades" },
-  { label: "Hash-skipped (0 tokens)", value: "13 pages", detail: "sha256 unchanged" },
+  { label: "Unchanged (hash skipped)", value: "13 pages", detail: "sha256 match" },
   { label: "Breaking diffs found", value: "1 change", detail: "/v1/payment_intents" },
-  { label: "Cutoff extracted", value: "2027-02-01", detail: "Validated via Pydantic" },
-  { label: "S3 audit archived", value: "100%", detail: "s3://audit/diffs/12-01.json" },
+  { label: "Effective date", value: "2027-02-01", detail: "Validated via Pydantic" },
+  { label: "Audit archive", value: "Saved", detail: "s3://audit/diffs/12-01.json" },
 ];
 
 const CLI_MODES: Record<"Search" | "Retrieve" | "Approve", { cmd: string; note: string }> = {
@@ -52,7 +60,7 @@ const CLI_MODES: Record<"Search" | "Retrieve" | "Approve", { cmd: string; note: 
   },
   Approve: {
     cmd: "deepinference checkpoint inspect --thread thr_4092 --approve",
-    note: "Inspects paused LangGraph state in Postgres and executes approved writes idempotently.",
+    note: "Inspects paused LangGraph state in Postgres and runs approved writes idempotently.",
   },
 };
 
@@ -70,7 +78,7 @@ function CountUpValue({ target, unit }: { target: number; unit: string }) {
 
     let raf = 0;
     const start = performance.now();
-    const duration = 420;
+    const duration = 380;
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - p, 3);
@@ -114,7 +122,7 @@ export function UseCasesSection() {
     }
 
     const start = performance.now();
-    const duration = 360;
+    const duration = 340;
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
       setScrambleProgress(p);
@@ -142,30 +150,29 @@ export function UseCasesSection() {
 
   return (
     <section
-      id="use-cases"
+      id="work"
       className="border-b border-[var(--border-faint)] bg-[var(--background-base)]"
       aria-labelledby="use-cases-heading"
     >
-      <SectionIndexRail index="01" label="Use cases" />
-
-      <div className="relative mx-auto max-w-[1160px] border-x border-[var(--border-faint)]">
+      <div className={FULL_BLEED_FRAME}>
+        <SectionBeamDivider delaySec={1.4} />
         <GridIntersectionConnectors position="bottom" />
 
-        {/* Centered Header */}
+        {/* Clean Human Header */}
         <RevealBlock className="border-b border-[var(--border-faint)] px-5 py-14 text-center sm:px-8 sm:py-16">
           <h2
             id="use-cases-heading"
-            className="text-balance text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
+            className="text-balance text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-white"
           >
-            Agents do <span className="text-[var(--heat-100)]">real jobs</span> now
+            Selected <span className="text-[var(--heat-100)]">work</span>
           </h2>
-          <p className="mx-auto mt-3.5 max-w-[540px] text-[15px] leading-[1.6] text-[#9A9A9A]">
-            Every system ships with typed schemas, deterministic tests, and full visibility into
-            each tool call before anything hits production.
+          <p className="mx-auto mt-3.5 max-w-[580px] text-[15px] leading-[1.6] text-[#9A9A9A]">
+            The core systems we build and deploy most often. Click through each example to inspect
+            the input, tool calls, and verified output.
           </p>
         </RevealBlock>
 
-        {/* 2-Column Architectural Showcase */}
+        {/* Full-Width 2-Column Interactive Showcase */}
         <div className="relative grid grid-cols-1 lg:grid-cols-12">
           <CurvyCorners />
 
@@ -173,7 +180,7 @@ export function UseCasesSection() {
           <div
             className="flex flex-col border-b border-[var(--border-faint)] lg:col-span-4 lg:border-r lg:border-b-0"
             role="tablist"
-            aria-label="Production agent use cases"
+            aria-label="Selected production agent systems"
           >
             {USE_CASE_TABS.map((tab) => {
               const Icon = TAB_ICONS[tab.id];
@@ -185,15 +192,23 @@ export function UseCasesSection() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex cursor-pointer flex-col items-start gap-2 border-b border-[var(--border-faint)] p-5 text-left transition-colors duration-150 last:border-b-0 sm:p-6 ${
+                  className={`relative flex cursor-pointer flex-col items-start gap-2 border-b border-[var(--border-faint)] p-5 text-left transition-colors duration-150 last:border-b-0 sm:p-7 ${
                     isActive
                       ? "bg-[var(--heat-8)]"
                       : "bg-transparent hover:bg-[var(--background-lighter)]"
                   }`}
                 >
+                  {isActive && (
+                    <motion.span
+                      layoutId="work-tab-bar"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-[var(--heat-100)] via-[var(--heat-90)] to-transparent"
+                      aria-hidden="true"
+                    />
+                  )}
                   <div className="flex w-full items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-2 text-[15px] font-semibold tracking-[-0.015em] ${
+                      className={`inline-flex items-center gap-2.5 text-[15.5px] font-semibold tracking-[-0.015em] ${
                         isActive ? "text-[var(--heat-100)]" : "text-[#F5F5F4]"
                       }`}
                     >
@@ -231,8 +246,7 @@ export function UseCasesSection() {
 
           {/* Right Live Interactive Stage */}
           <div className="flex flex-col justify-between bg-[#090909] lg:col-span-8">
-            {/* Stage Window Bar */}
-            <div className="flex items-center justify-between border-b border-[var(--border-faint)] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-faint)] px-5 py-3 sm:px-7">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5" aria-hidden="true">
                   <span className="h-2.5 w-2.5 rounded-full border border-[var(--border-muted)]" />
@@ -240,17 +254,47 @@ export function UseCasesSection() {
                   <span className="h-2.5 w-2.5 rounded-full border border-[var(--border-muted)]" />
                 </div>
                 <span className="font-mono text-[12px] text-[#D4D4D4]">
-                  {activeTab === "search" && "Cited Document Search · pgvector + BM25"}
-                  {activeTab === "monitor" && "Changelog Diff Extractor · SHA-256 Gate"}
-                  {activeTab === "approval" && "Support & Refund Router · Postgres HITL"}
-                  {activeTab === "cli" && "Terminal"}
+                  {activeTab === "search" && "Agentic RAG · pgvector + BM25 + reranker"}
+                  {activeTab === "monitor" && "Changelog monitor · SHA-256 hash gate"}
+                  {activeTab === "approval" && "Support & refund router · Postgres checkpoint"}
+                  {activeTab === "cli" && "MCP server & CLI"}
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-[#666666]">Interactive</span>
+              <div
+                className="flex items-center gap-1.5 font-mono text-[10.5px]"
+                aria-label="Live tool execution graph"
+              >
+                {WORKFLOW_PIPE_STEPS[activeTab].map((node, idx) => (
+                  <div key={`${activeTab}-${node}`} className="flex items-center gap-1.5">
+                    <motion.span
+                      initial={{ opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, delay: idx * 0.06 }}
+                      className={`rounded border px-2 py-0.5 ${
+                        idx === 2
+                          ? "border-[var(--heat-40)] bg-[var(--heat-12)] text-[var(--heat-100)]"
+                          : "border-[var(--border-faint)] bg-[var(--surface)] text-[#D4D4D4]"
+                      }`}
+                    >
+                      {node}
+                    </motion.span>
+                    {idx < 2 && (
+                      <span
+                        className="relative block h-[1px] w-5 overflow-hidden bg-[#2A2A2A]"
+                        aria-hidden="true"
+                      >
+                        <span
+                          className="absolute top-0 left-0 h-full w-2 bg-[var(--heat-100)] animate-flow-dot"
+                          style={{ animationDelay: `${idx * 0.45}s` }}
+                        />
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
 
-            {/* Stage Body with AnimatePresence */}
-            <div className="flex flex-1 flex-col justify-center p-6 sm:p-8">
+            <div className="flex flex-1 flex-col justify-center p-6 sm:p-10">
               <AnimatePresence mode="wait">
                 {activeTab === "search" && (
                   <motion.div
@@ -258,12 +302,12 @@ export function UseCasesSection() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.24 }}
+                    transition={{ duration: 0.22 }}
                     className="space-y-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-faint)] pb-4">
                       <span className="font-mono text-[13px] text-[var(--heat-100)] tabular-nums">
-                        Found 50 verified spans across 4 document sets
+                        Matched 50 indexed spans across 4 document sets
                       </span>
                       <span className="rounded-md border border-[var(--border-faint)] bg-[var(--surface)] px-3 py-1 font-mono text-[12px] text-[#D4D4D4]">
                         query: "data breach liability cap"
@@ -277,8 +321,8 @@ export function UseCasesSection() {
                             key={row.label}
                             initial={{ opacity: 0, x: -8 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.25, delay: idx * 0.05 }}
-                            className="flex items-center justify-between gap-3 px-4 py-3 text-[13px]"
+                            transition={{ duration: 0.24, delay: idx * 0.04 }}
+                            className="flex items-center justify-between gap-3 px-4 py-3.5 text-[13.5px]"
                           >
                             <span className="text-[#A3A3A3]">{row.label}</span>
                             <CountUpValue target={row.countNum} unit={row.unit} />
@@ -289,14 +333,14 @@ export function UseCasesSection() {
                       <motion.div
                         initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.28, delay: 0.12 }}
-                        className="flex flex-col justify-between gap-3 border border-[var(--border-faint)] bg-[var(--surface)] p-4 md:col-span-5"
+                        transition={{ duration: 0.26, delay: 0.1 }}
+                        className="flex flex-col justify-between gap-3 border border-[var(--border-faint)] bg-[var(--surface)] p-5 md:col-span-5"
                       >
                         <div>
                           <p className="font-mono text-[11px] text-[var(--heat-100)]">
-                            Top reranked match · 0.95
+                            Top reranked span
                           </p>
-                          <p className="mt-2 text-[13.5px] leading-[1.55] text-[#E5E5E5]">
+                          <p className="mt-2 text-[14px] leading-[1.6] text-[#E5E5E5]">
                             Data breach liability is capped at 2× annual fees under Section 9.4,
                             overriding the general 1× cap.
                           </p>
@@ -315,12 +359,12 @@ export function UseCasesSection() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.24 }}
+                    transition={{ duration: 0.22 }}
                     className="space-y-4"
                   >
                     <div className="flex items-center justify-between border-b border-[var(--border-faint)] pb-3">
                       <span className="font-mono text-[12.5px] text-[#E5E5E5]">
-                        Extracting structured diffs from watched docs...
+                        Daily changelog check across watched docs
                       </span>
                       <span className="font-mono text-[11px] text-[var(--heat-100)]">
                         06:00 UTC schedule
@@ -333,8 +377,8 @@ export function UseCasesSection() {
                           key={row.label}
                           initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.22, delay: idx * 0.04 }}
-                          className="grid grid-cols-1 gap-1 px-4 py-3 text-[13px] sm:grid-cols-3 sm:items-center"
+                          transition={{ duration: 0.2, delay: idx * 0.04 }}
+                          className="grid grid-cols-1 gap-1 px-4 py-3.5 text-[13.5px] sm:grid-cols-3 sm:items-center"
                         >
                           <span className="text-[#8E8E8E]">{row.label}</span>
                           <span className="font-mono text-[12.5px] font-medium text-white tabular-nums">
@@ -355,10 +399,10 @@ export function UseCasesSection() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.24 }}
+                    transition={{ duration: 0.22 }}
                     className="space-y-5"
                   >
-                    <div className="rounded-lg border border-[var(--border-faint)] bg-[var(--background-lighter)] p-4">
+                    <div className="rounded-lg border border-[var(--border-faint)] bg-[var(--background-lighter)] p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-mono text-[12px] text-[#A3A3A3]">
                           Ticket #T-4092 · Invoice #88421
@@ -373,12 +417,12 @@ export function UseCasesSection() {
                             ? "Paused in Postgres (thr_4092)"
                             : approvalDecision === "approved"
                               ? "Approved · Refund executed"
-                              : "Rejected · Zero side effects"}
+                              : "Rejected · No changes made"}
                         </motion.span>
                       </div>
-                      <p className="mt-2.5 text-[14px] leading-[1.55] text-[#E5E5E5]">
+                      <p className="mt-3 text-[14.5px] leading-[1.6] text-[#E5E5E5]">
                         Read-only billing lookup confirmed two identical $450.00 charges 41 seconds
-                        apart. Proposed action:{" "}
+                        apart. Drafted write:{" "}
                         <code className="font-mono text-[12.5px] text-[var(--heat-100)]">
                           POST /refunds ($450.00, key="ref-T4092-v1")
                         </code>
@@ -430,10 +474,9 @@ export function UseCasesSection() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.24 }}
+                    transition={{ duration: 0.22 }}
                     className="flex flex-col items-center py-4 text-center"
                   >
-                    {/* Interactive 3-mode selector with layoutId sliding pill */}
                     <div
                       className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-faint)] bg-[var(--background-lighter)] p-1"
                       role="tablist"
@@ -465,7 +508,6 @@ export function UseCasesSection() {
                       ))}
                     </div>
 
-                    {/* Clean Stack Icon Strip */}
                     <div className="mt-5 flex items-center gap-2.5" aria-hidden="true">
                       {[Terminal, GitBranch, FileSearch, ShieldCheck].map((Icon, i) => (
                         <motion.span
@@ -478,8 +520,7 @@ export function UseCasesSection() {
                       ))}
                     </div>
 
-                    {/* Copyable Terminal Command Box */}
-                    <div className="mt-5 flex w-full max-w-[540px] items-center justify-between gap-3 rounded-xl border border-[var(--border-faint)] bg-[var(--background-lighter)] px-4 py-3 text-left">
+                    <div className="mt-5 flex w-full max-w-[580px] items-center justify-between gap-3 rounded-xl border border-[var(--border-faint)] bg-[var(--background-lighter)] px-4 py-3 text-left">
                       <code className="overflow-x-auto font-mono text-[12.5px] whitespace-nowrap text-[#F5F5F4]">
                         <span className="mr-2 text-[var(--heat-100)]">$</span>
                         {CLI_MODES[cliMode].cmd}
@@ -498,7 +539,7 @@ export function UseCasesSection() {
                       </button>
                     </div>
 
-                    <p className="mt-4 max-w-[460px] text-[13px] leading-[1.55] text-[#8E8E8E]">
+                    <p className="mt-4 max-w-[500px] text-[13.5px] leading-[1.55] text-[#8E8E8E]">
                       {CLI_MODES[cliMode].note}
                     </p>
                   </motion.div>
@@ -506,19 +547,16 @@ export function UseCasesSection() {
               </AnimatePresence>
             </div>
 
-            {/* Bottom Architecture Guarantee Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-faint)] bg-[var(--background-lighter)] px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-faint)] bg-[var(--background-lighter)] px-5 py-4 sm:px-7">
               <p className="text-[13.5px] text-[#A3A3A3]">
-                Every system ships with a 50-case CI eval suite and deploys inside your AWS, GCP, or
-                on-prem VPC.
+                Every build ships with a 50-case evaluation suite and runs inside your AWS, GCP, or
+                on-prem cloud.
               </p>
               <a
-                href="https://github.com/bruce12-glitch/DeepInference.ai"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#stack"
                 className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-[var(--heat-100)] hover:text-[#FF783D]"
               >
-                <span>Inspect repository</span>
+                <span>Inspect the stack</span>
                 <ArrowRight size={13} aria-hidden="true" />
               </a>
             </div>

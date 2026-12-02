@@ -75,7 +75,7 @@ export function runAgentPromptSimulation(rawPrompt: string): PromptSimulationRes
         endpoint: "POST /v1/crawl/diff",
         urls_checked: 14,
         unchanged_skipped: 13,
-        tokens_saved_pct: 92,
+        hash_algorithm: "sha256",
         breaking_change: {
           source: "https://stripe.com/docs/upgrades",
           effective_date: "2027-02-01",
@@ -198,3 +198,217 @@ export function computeTokenReduction(
     prunedWidthPct,
   };
 }
+
+/**
+ * Computes normalized vertical scroll progress in [0, 1] from viewport geometry.
+ * Safely handles non-scrollable documents, negative overscroll, overshoot, and non-finite values.
+ */
+export function computeScrollProgress(
+  scrollY: number,
+  scrollHeight: number,
+  innerHeight: number,
+): number {
+  if (
+    !Number.isFinite(scrollY) ||
+    !Number.isFinite(scrollHeight) ||
+    !Number.isFinite(innerHeight)
+  ) {
+    return 0;
+  }
+  const scrollable = scrollHeight - innerHeight;
+  if (scrollable <= 0) {
+    return 0;
+  }
+  const ratio = scrollY / scrollable;
+  return Math.max(0, Math.min(1, ratio));
+}
+
+export interface ScrollSectionRect {
+  id: string;
+  top: number;
+  height: number;
+}
+
+/**
+ * Pure scroll-spy resolver: returns the active section ID for the given scroll offset.
+ * Returns empty string while the user is above the first tracked section (in the hero).
+ * Highlights the final section cleanly when scrolled to the bottom of the document.
+ */
+export function computeActiveSection(
+  sections: ScrollSectionRect[],
+  scrollY: number,
+  viewportHeight: number,
+  documentHeight: number,
+  headerOffset = 72,
+): string {
+  if (
+    sections.length === 0 ||
+    !Number.isFinite(scrollY) ||
+    !Number.isFinite(viewportHeight) ||
+    !Number.isFinite(documentHeight)
+  ) {
+    return "";
+  }
+
+  const ordered = [...sections].sort((a, b) => a.top - b.top);
+  const clampedScrollY = Math.max(0, scrollY);
+
+  // Near the bottom of the document, snap highlight to the last tracked section
+  if (documentHeight > viewportHeight && clampedScrollY + viewportHeight >= documentHeight - 36) {
+    return ordered[ordered.length - 1].id;
+  }
+
+  const activationOffset = Math.max(headerOffset + 48, Math.round(viewportHeight * 0.28));
+  const probeY = clampedScrollY + activationOffset;
+
+  let activeId = "";
+  for (const section of ordered) {
+    if (probeY >= section.top) {
+      activeId = section.id;
+    } else {
+      break;
+    }
+  }
+  return activeId;
+}
+
+/**
+ * Distinguishes an intentional click from a pointer drag gesture on floating draggable triggers.
+ * Returns true only when total pointer displacement is strictly below the threshold (default 6px).
+ */
+export function shouldTriggerFabClick(dx: number, dy: number, thresholdPx = 6): boolean {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(thresholdPx)) {
+    return false;
+  }
+  return Math.hypot(dx, dy) < Math.max(1, thresholdPx);
+}
+
+/**
+ * Computes safe viewport drag bounds (relative to bottom-right anchor) so a floating
+ * action button can move freely across the screen without leaving the visible viewport.
+ */
+export function computeFloatingDragBounds(
+  viewportWidth: number,
+  viewportHeight: number,
+  buttonWidth: number,
+  buttonHeight: number,
+  margin = 16,
+  topOffset = 76,
+): { left: number; right: number; top: number; bottom: number } {
+  const safeW = Math.max(320, Number.isFinite(viewportWidth) ? viewportWidth : 1280);
+  const safeH = Math.max(400, Number.isFinite(viewportHeight) ? viewportHeight : 720);
+  const btnW = Math.max(80, Number.isFinite(buttonWidth) ? buttonWidth : 196);
+  const btnH = Math.max(40, Number.isFinite(buttonHeight) ? buttonHeight : 48);
+
+  const maxLeftTravel = Math.max(0, safeW - btnW - margin * 2);
+  const maxUpTravel = Math.max(0, safeH - btnH - margin - topOffset);
+
+  return {
+    left: -maxLeftTravel,
+    right: 0,
+    top: -maxUpTravel,
+    bottom: 0,
+  };
+}
+
+export type HeroGlyphVariant =
+  | "mosaic"
+  | "tree"
+  | "crosshair"
+  | "waveform"
+  | "orbital"
+  | "brackets"
+  | "circuit"
+  | "diamond"
+  | "layers"
+  | "shield"
+  | "dot";
+
+export interface HeroTileState {
+  variant: HeroGlyphVariant;
+  isHovered: boolean;
+  isNeighbor: boolean;
+  isWaveHit: boolean;
+  isRippleHit: boolean;
+  isFeatured: boolean;
+}
+
+const CURATED_HERO_GLYPHS: Record<number, HeroGlyphVariant> = {
+  1: "brackets",
+  4: "circuit",
+  6: "layers",
+  9: "mosaic",
+  11: "waveform",
+  14: "orbital",
+  24: "diamond",
+  26: "layers",
+  27: "crosshair",
+  37: "shield",
+  38: "brackets",
+  40: "tree",
+  50: "circuit",
+  53: "waveform",
+  54: "mosaic",
+  56: "shield",
+  60: "orbital",
+  62: "diamond",
+  63: "tree",
+};
+
+/**
+ * Pure deterministic tile resolver for the 13x5 Hero architectural matrix.
+ * Computes glyph variant, hover/neighbor adjacency, ambient diagonal sweep,
+ * and interactive click-ripple ring state.
+ */
+export function resolveHeroMatrixTile(
+  idx: number,
+  cols: number,
+  hoveredCell: number | null,
+  waveTick: number,
+  rippleOrigin: number | null = null,
+  rippleRadius = -1,
+): HeroTileState {
+  const safeCols = Math.max(1, Math.floor(cols));
+  const row = Math.floor(idx / safeCols);
+  const col = idx % safeCols;
+
+  const isHovered = hoveredCell === idx;
+  const isNeighbor =
+    hoveredCell !== null &&
+    Math.abs(Math.floor(hoveredCell / safeCols) - row) +
+      Math.abs((hoveredCell % safeCols) - col) ===
+      1;
+
+  const normalizedWave = ((Math.floor(waveTick) % 16) + 16) % 16;
+  const isWaveHit = (row + col) % 16 === normalizedWave;
+
+  let isRippleHit = false;
+  if (rippleOrigin !== null && rippleRadius >= 0) {
+    const oRow = Math.floor(rippleOrigin / safeCols);
+    const oCol = rippleOrigin % safeCols;
+    const dist = Math.abs(oRow - row) + Math.abs(oCol - col);
+    isRippleHit = dist === Math.floor(rippleRadius);
+  }
+
+  const curated = CURATED_HERO_GLYPHS[idx];
+  const isFeatured = curated !== undefined;
+
+  let variant: HeroGlyphVariant = curated ?? "dot";
+  if (isHovered) {
+    variant = "mosaic";
+  } else if (isRippleHit && !isFeatured) {
+    variant = "waveform";
+  } else if ((isNeighbor || isWaveHit) && !isFeatured) {
+    variant = "crosshair";
+  }
+
+  return {
+    variant,
+    isHovered,
+    isNeighbor,
+    isWaveHit,
+    isRippleHit,
+    isFeatured,
+  };
+}
+
