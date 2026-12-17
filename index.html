@@ -259,11 +259,25 @@
       user-select:none;
       will-change:transform;
     }
+    .mascot::before {
+      content:"";
+      position:absolute;
+      inset:-16%;
+      border-radius:50%;
+      background:radial-gradient(circle, var(--glow, #65edf2) 0%, color-mix(in srgb, var(--glow, #65edf2) 45%, transparent) 38%, transparent 72%);
+      opacity:var(--aura, .34);
+      filter:blur(10px);
+      pointer-events:none;
+      transform:scale(var(--aura-scale, 1));
+      transition:opacity .24s var(--ease);
+    }
     .mascot .character {
       width:100%; position:relative;
-      filter:drop-shadow(0 .55rem .7rem color-mix(in srgb,var(--ink) 24%,transparent));
-      transition:scale .17s var(--ease), filter .17s var(--ease);
+      filter:drop-shadow(0 .45rem .8rem color-mix(in srgb,var(--ink) 26%,transparent))
+             drop-shadow(0 0 calc(9px + var(--glow-boost, 0px)) color-mix(in srgb, var(--glow, #65edf2) 64%, transparent));
+      transition:scale .17s var(--ease), filter .2s var(--ease);
       transform-origin:center;
+      will-change:transform;
     }
     @media (hover:hover) {
       .mascot:hover .character { scale:1.09 }
@@ -271,9 +285,11 @@
     .mascot:focus-visible { outline-color:var(--cream); z-index:2 }
     .mascot:not(.dragging):active .character { scale:.94 }
     .mascot.dragging { cursor:grabbing; z-index:4 }
+    .mascot.dragging::before { opacity:.72; transform:scale(1.22) }
     .mascot.dragging .character {
       scale:1.1;
-      filter:drop-shadow(0 1.05rem 1.35rem color-mix(in srgb,var(--ink) 38%,transparent));
+      filter:drop-shadow(0 1.05rem 1.35rem color-mix(in srgb,var(--ink) 38%,transparent))
+             drop-shadow(0 0 18px var(--glow, #65edf2));
     }
     .mascot.popping .character { animation:squeeze .32s ease-in both }
     @keyframes squeeze {
@@ -315,7 +331,7 @@
       33%,58% { transform:scaleY(.095); filter:brightness(var(--closed)) }
     }
     .m3 { background-size: 219.1860% 297.6744%; background-position: 93.1707% 0.0000%; }
-    .m4 { background-size: 221.7647% 301.1765%; background-position: 93.9614% 46.0526%; clip-path: inset(10% 0 6%); }
+    .m4 { background-size: 221.7647% 301.1765%; background-position: 93.9614% 46.0526%; clip-path: inset(10% 0 6%); -webkit-mask-image: radial-gradient(ellipse 46% 45% at 50% 52%, black 70%, transparent 96%); mask-image: radial-gradient(ellipse 46% 45% at 50% 52%, black 70%, transparent 96%); }
     .m5 { background-size: 194.8320% 264.5995%; background-position: 100.0000% 100.0000%; }
     dialog {
       position: fixed; margin: auto;
@@ -1051,12 +1067,12 @@
     }
 
     const models = [
-      { name: 'Nyx', style: 'discreet' },
-      { name: 'Ember', style: 'enthusiastic' },
-      { name: 'Cirrus', style: 'patient' },
-      { name: 'Skipper', style: 'precise' },
-      { name: 'Milo', style: 'friendly' },
-      { name: 'Volt', style: 'concise' }
+      { name: 'Nyx', style: 'discreet', glow: '#a970ff' },
+      { name: 'Ember', style: 'enthusiastic', glow: '#ff964f' },
+      { name: 'Cirrus', style: 'patient', glow: '#6be8ff' },
+      { name: 'Skipper', style: 'precise', glow: '#7bd8ff' },
+      { name: 'Milo', style: 'friendly', glow: '#7bf0e6' },
+      { name: 'Volt', style: 'concise', glow: '#36d6ff' }
     ];
     const film = $('.film');
     const filmToggle = $('.film-toggle');
@@ -1110,10 +1126,11 @@
     const statementEl = $('.statement');
     const announcement = $('.announcement');
     const flock = new Set();
-    let fieldWidth = 0, fieldHeight = 0, compact = false, serial = 0, lastPhysicsTime = null;
+    let fieldWidth = 0, fieldHeight = 0, compact = false, serial = 0, lastPhysicsTime = null, cachedAvoidBoxes = [];
     const still = () => paused || motionPreference.matches;
     const now = () => (clock.currentTime ?? 0) / 1000;
     const maxFlock = () => compact ? 8 : 12;
+    const mascotActions = ['hop', 'twirl', 'wiggle', 'dash', 'pulse'];
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -1241,6 +1258,34 @@
       if (fieldWidth > pad * 2) actor.x = Math.max(pad, Math.min(fieldWidth - pad, actor.x));
       if (fieldHeight > pad * 2) actor.y = Math.max(pad, Math.min(fieldHeight - pad, actor.y));
     }
+    function miniBurst(actor, count=4) {
+      if (still()) return;
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('i');
+        const angle = (Math.PI * 2 * i) / count + actor.seed + Math.random() * .5;
+        const distance = actor.diameter * (.45 + .28 * Math.random());
+        star.className = 'spark';
+        star.setAttribute('aria-hidden', 'true');
+        star.style.left = actor.x + 'px';
+        star.style.top = actor.y + 'px';
+        star.style.background = models[actor.id].glow;
+        star.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+        star.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
+        star.style.setProperty('--spark-size', (6 + 6 * Math.random()) + 'px');
+        cast.append(star);
+        setTimeout(() => star.remove(), 620);
+      }
+    }
+    function startMascotAction(actor, t, kind) {
+      if (actor.busy || actor.dragging || actor.act) return;
+      const type = kind || mascotActions[(actor.uid + Math.floor(Math.random() * mascotActions.length)) % mascotActions.length];
+      const dur = type === 'pulse' ? .88 : type === 'twirl' ? .76 : type === 'hop' ? .72 : type === 'wiggle' ? .66 : .58;
+      actor.act = { type, start: t, dur, blinked: false, sparked: false };
+      if (type === 'dash') {
+        actor.vx += Math.cos(actor.heading) * 145;
+        actor.vy += Math.sin(actor.heading) * 145;
+      }
+    }
     function applyActorTransform(actor, t) {
       const r = actor.diameter / 2;
       const staticMode = t < 0;
@@ -1269,6 +1314,110 @@
       const top = (actor.y - r + floatY).toFixed(2);
       actor.button.style.transform =
         'translate3d(' + left + 'px,' + top + 'px,0) rotate(' + tilt.toFixed(2) + 'deg) scale(' + scaleX.toFixed(3) + ',' + scaleY.toFixed(3) + ')';
+
+      // Inner character breathing, voice pulse, glow aura, and playful actions.
+      if (!actor.face) return;
+      if (staticMode) {
+        actor.face.style.transform = '';
+        actor.button.style.setProperty('--aura', '.32');
+        actor.button.style.setProperty('--aura-scale', '1');
+        actor.button.style.setProperty('--glow-boost', '0px');
+        return;
+      }
+      if (actor.busy) return;
+
+      const breath = Math.sin(t * 2.5 + actor.seed);
+      const voice = speech(t - 1.1);
+      let cx = 1 + breath * .026 + voice * .028;
+      let cy = 1 - breath * .022 + voice * .034;
+      let cyOffset = Math.cos(t * 2.1 + actor.seed) * 2.2;
+      let crot = Math.sin(t * 1.45 + actor.seed * 1.9) * 3.5;
+      let aura = .28 + .12 * (.5 + .5 * Math.sin(t * 2.1 + actor.seed)) + voice * .22;
+      let auraScale = 1 + .07 * breath + voice * .14;
+      let glowBoost = voice * 7;
+
+      if (actor.hovered) {
+        aura = Math.max(aura, .62);
+        auraScale = Math.max(auraScale, 1.16);
+        glowBoost += 7;
+      }
+      if (actor.glowBurst >= 0) {
+        const gb = t - actor.glowBurst;
+        if (gb >= 0 && gb < .42) {
+          const flare = 1 - gb / .42;
+          aura += flare * .42;
+          auraScale += flare * .24;
+          glowBoost += flare * 13;
+        } else {
+          actor.glowBurst = -1;
+        }
+      }
+
+      if (actor.act) {
+        const p = (t - actor.act.start) / actor.act.dur;
+        if (p >= 1) {
+          actor.act = null;
+        } else {
+          const env = Math.sin(p * Math.PI);
+          switch (actor.act.type) {
+            case 'hop': {
+              const bounce = Math.abs(Math.sin(p * Math.PI * 2));
+              cyOffset -= bounce * 16;
+              const sq = Math.cos(p * Math.PI * 4) * .12 * (1 - p * .4);
+              cx *= 1 - sq;
+              cy *= 1 + sq;
+              aura += env * .35;
+              glowBoost += env * 10;
+              if (!actor.act.blinked && p > .22) { actor.act.blinked = true; blink(actor.face); }
+              break;
+            }
+            case 'twirl': {
+              const ease = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+              crot += ease * 360;
+              cx *= 1 + env * .14;
+              cy *= 1 + env * .14;
+              aura += env * .42;
+              auraScale += env * .22;
+              glowBoost += env * 11;
+              if (!actor.act.sparked && p > .38) { actor.act.sparked = true; miniBurst(actor, 4); }
+              break;
+            }
+            case 'wiggle': {
+              crot += Math.sin(p * Math.PI * 5) * 16 * (1 - p * .5);
+              cx *= 1 + env * .08;
+              cy *= 1 - env * .05;
+              aura += env * .28;
+              glowBoost += env * 8;
+              if (!actor.act.blinked && p > .18) { actor.act.blinked = true; blink(actor.face); }
+              break;
+            }
+            case 'dash': {
+              cx *= 1 + env * .12;
+              cy *= 1 - env * .08;
+              aura += env * .45;
+              auraScale += env * .25;
+              glowBoost += env * 12;
+              if (!actor.act.sparked && p > .15) { actor.act.sparked = true; miniBurst(actor, 3); }
+              break;
+            }
+            case 'pulse': {
+              cx *= 1 + env * .15;
+              cy *= 1 + env * .15;
+              aura += env * .52;
+              auraScale += env * .36;
+              glowBoost += env * 15;
+              if (!actor.act.blinked && p > .3) { actor.act.blinked = true; blink(actor.face); }
+              break;
+            }
+          }
+        }
+      }
+
+      actor.face.style.transform =
+        'translateY(' + cyOffset.toFixed(2) + 'px) rotate(' + crot.toFixed(2) + 'deg) scale(' + cx.toFixed(3) + ',' + cy.toFixed(3) + ')';
+      actor.button.style.setProperty('--aura', Math.min(.95, aura).toFixed(2));
+      actor.button.style.setProperty('--aura-scale', auraScale.toFixed(2));
+      actor.button.style.setProperty('--glow-boost', glowBoost.toFixed(1) + 'px');
     }
     function getAvoidBoxes() {
       const boxes = [];
@@ -1305,17 +1454,24 @@
       const uid = serial++;
       const seed = uid * 2.39996;
       const heading = Math.hypot(vx, vy) > 1 ? Math.atan2(vy, vx) : (seed % (Math.PI * 2));
+      const tCur = now();
       const actor = {
         uid, id, generation, button,
+        face: button.querySelector('.character'),
         x, y, vx, vy, heading, turnRate: 0,
         diameter: 0,
-        born: now(), seed, popIn, boopTime: -1,
+        born: tCur, seed, popIn, boopTime: -1, glowBurst: -1,
+        act: null,
+        nextAction: tCur + 1.8 + (uid % 4) * 1.15 + Math.random() * 1.6,
+        nextBlink: tCur + 1.4 + Math.random() * 3.2,
+        lastGreet: -10,
         busy: false, hovered: false, focused: false,
         dragging: false, drag: null, suppressUntil: 0,
         freeUntil: 0
       };
       actor.diameter = actorDiameter(actor, base);
       button.style.setProperty('--diameter', actor.diameter + 'px');
+      button.style.setProperty('--glow', models[id].glow);
       clampToField(actor);
 
       button.addEventListener('pointerdown', event => {
@@ -1409,7 +1565,16 @@
         }
         split(actor);
       });
-      button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') actor.hovered = true; });
+      button.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse') {
+          actor.hovered = true;
+          const tCur = now();
+          if (!still() && !actor.dragging && !actor.busy && tCur - actor.lastGreet > 1.4) {
+            actor.lastGreet = tCur;
+            startMascotAction(actor, tCur, 'wiggle');
+          }
+        }
+      });
       button.addEventListener('pointerleave', () => { actor.hovered = false; });
       button.addEventListener('focus', () => { actor.focused = true; });
       button.addEventListener('blur', () => { actor.focused = false; });
@@ -1428,6 +1593,7 @@
       fieldWidth = cast.clientWidth;
       fieldHeight = cast.clientHeight;
       compact = fieldWidth < 760;
+      cachedAvoidBoxes = getAvoidBoxes();
       const base = mascotBaseDiameter();
       for (const actor of flock) {
         if (prevW > 0 && prevH > 0) {
@@ -1473,7 +1639,7 @@
       }
 
       const actors = [...flock];
-      const avoidBoxes = dt > 0 ? getAvoidBoxes() : [];
+      const avoidBoxes = dt > 0 ? cachedAvoidBoxes : [];
 
       for (const a of actors) {
         const diameter = actorDiameter(a, base);
@@ -1486,6 +1652,10 @@
           applyActorTransform(a, t);
           continue;
         }
+        if (t >= a.nextBlink && !a.busy) {
+          blink(a.face);
+          a.nextBlink = t + 2.6 + Math.random() * 4.2;
+        }
         if (a.dragging) {
           a.vx *= Math.exp(-10 * dt);
           a.vy *= Math.exp(-10 * dt);
@@ -1495,6 +1665,10 @@
         if (a.busy) {
           applyActorTransform(a, t);
           continue;
+        }
+        if (!a.act && t >= a.nextAction && !a.hovered) {
+          startMascotAction(a, t);
+          a.nextAction = t + 3.4 + Math.random() * 4.6;
         }
 
         // Smooth sweeping wander through the open sky/stage.
@@ -1602,6 +1776,12 @@
                 playBounceSound(a, b, impact);
                 a.boopTime = t;
                 b.boopTime = t;
+                a.glowBurst = t;
+                b.glowBurst = t;
+                if (impact > 90) {
+                  blink(a.face);
+                  blink(b.face);
+                }
               }
               const jImpulse = impact * .88;
               if (a.dragging && !b.dragging) {
