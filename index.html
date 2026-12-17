@@ -1434,8 +1434,8 @@
       }
     }
     function startMascotAction(actor, t, kind) {
-      if (actor.busy || actor.dragging || actor.act) return;
-      const preferred = actor.id === 0 ? 'phase' : actor.id === 1 ? 'surge' : actor.id === 5 ? 'dash' : null;
+      if (actor.id === 5 || actor.busy || actor.dragging || actor.act) return;
+      const preferred = actor.id === 0 ? 'phase' : actor.id === 1 ? 'surge' : null;
       const type = kind || (preferred && Math.random() < .35 ? preferred : mascotActions[(actor.uid + Math.floor(Math.random() * mascotActions.length)) % mascotActions.length]);
       const dur = type === 'surge' ? .92 : type === 'hop' ? .84 : type === 'twirl' ? .82 : type === 'phase' ? .85 : type === 'wiggle' ? .76 : .68;
       actor.act = { type, start: t, dur, blinked: false, sparked: false };
@@ -1710,7 +1710,7 @@
         if (event.pointerType === 'mouse') {
           actor.hovered = true;
           const tCur = now();
-          if (!still() && !actor.dragging && !actor.busy && tCur - actor.lastGreet > 1.4) {
+          if (!still() && actor.id !== 5 && !actor.dragging && !actor.busy && tCur - actor.lastGreet > 1.4) {
             actor.lastGreet = tCur;
             startMascotAction(actor, tCur, 'wiggle');
           }
@@ -1807,7 +1807,7 @@
           applyActorTransform(a, t);
           continue;
         }
-        if (!a.act && t >= a.nextAction && !a.hovered) {
+        if (a.id !== 5 && !a.act && t >= a.nextAction && !a.hovered) {
           startMascotAction(a, t);
           a.nextAction = t + 1.9 + Math.random() * 2.4;
         }
