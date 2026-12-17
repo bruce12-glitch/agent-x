@@ -265,14 +265,15 @@
       user-select:none;
       will-change:transform, opacity;
     }
-    /* GPU-composited elemental power layers (transform + opacity only, zero blur/drop-shadow thrash). */
+    /* GPU-composited on-body elemental overlays; only Cirrus (p2) radiates outward. */
     .power {
       position:absolute;
-      inset:-22%;
+      inset:4%;
+      z-index:2;
       border-radius:50%;
+      overflow:hidden;
       pointer-events:none;
       transform-origin:center;
-      transition:transform .25s var(--ease), opacity .25s var(--ease);
       will-change:transform, opacity;
     }
     .power::before, .power::after {
@@ -282,153 +283,126 @@
       border-radius:inherit;
       pointer-events:none;
     }
-    .mascot:hover .power, .mascot.dragging .power, .mascot.powered .power {
-      transform:scale(1.26);
-    }
 
-    /* Ghostly spectral power (Nyx) */
+    /* Ghostly on-body spectral sheen (Nyx) */
+    .p0 { inset:8%; -webkit-mask-image:radial-gradient(circle, black 48%, transparent 74%); mask-image:radial-gradient(circle, black 48%, transparent 74%) }
     .p0::before {
-      background:radial-gradient(circle, #b47cff88 0%, #7c3aed40 42%, transparent 72%);
-      animation:ghostBreath 2.8s ease-in-out infinite;
+      background:linear-gradient(125deg, transparent 22%, #d8b4fe88 45%, #67e8f966 56%, transparent 76%);
+      mix-blend-mode:screen;
+      animation:bodySheen 2.6s ease-in-out infinite;
     }
     .p0::after {
-      inset:10%;
-      border:2px dashed #c4b5fd66;
-      animation:spinSlow 7s linear infinite;
+      background:radial-gradient(circle at 50% 45%, #c084fc44 0%, transparent 62%);
+      mix-blend-mode:screen;
+      animation:ghostBreath 2.4s ease-in-out infinite;
     }
-    .p0 .wisp {
-      position:absolute;
-      width:18%;
-      aspect-ratio:1;
-      border-radius:50%;
-      background:radial-gradient(circle, #e9d5ff 0%, #a855f7 55%, transparent 75%);
-      animation:wispOrbit 3.4s linear infinite;
-    }
-    .p0 .wisp:nth-child(2) { animation-delay:-1.7s; width:14%; opacity:.8 }
     @keyframes ghostBreath {
-      0%, 100% { transform:scale(.94); opacity:.55 }
-      50% { transform:scale(1.16); opacity:.92 }
+      0%, 100% { transform:scale(.92); opacity:.45 }
+      50% { transform:scale(1.06); opacity:.9 }
     }
-    @keyframes wispOrbit {
-      from { transform:rotate(0deg) translateX(220%) scale(.85); opacity:.45 }
-      50% { transform:rotate(180deg) translateX(245%) scale(1.15); opacity:.95 }
-      to { transform:rotate(360deg) translateX(220%) scale(.85); opacity:.45 }
+    @keyframes bodySheen {
+      0% { transform:translate(-55%, 25%) }
+      50% { transform:translate(55%, -25%) }
+      100% { transform:translate(-55%, 25%) }
     }
 
-    /* Fire power (Ember) */
+    /* Fire on-body flame flickers & embers (Ember) */
+    .p1 { inset:6%; overflow:visible }
     .p1::before {
-      background:radial-gradient(circle, #ffae42a8 0%, #ff572255 44%, transparent 72%);
-      animation:fireFlicker .55s ease-in-out infinite alternate;
-    }
-    .p1::after {
-      inset:8%;
-      background:conic-gradient(from 0deg, #ff7a2f44, transparent 22%, #ffd16655 42%, transparent 65%, #ff572244 85%, transparent);
-      -webkit-mask-image:radial-gradient(circle, transparent 36%, black 50%, transparent 72%);
-      mask-image:radial-gradient(circle, transparent 36%, black 50%, transparent 72%);
-      animation:spinSlow 4.2s linear infinite;
+      inset:10%;
+      background:radial-gradient(ellipse 68% 72% at 50% 42%, #ffdd7766 0%, #ff6b2b44 48%, transparent 72%);
+      mix-blend-mode:screen;
+      animation:fireFlicker .42s ease-in-out infinite alternate;
     }
     .p1 .flame {
       position:absolute;
-      bottom:28%;
-      width:14%;
+      bottom:44%;
+      width:13%;
       aspect-ratio:1;
       border-radius:50% 50% 50% 0;
-      background:radial-gradient(circle at 40% 60%, #fff3b0, #ff7b29 65%, transparent 80%);
-      animation:emberRise 1.3s ease-out infinite;
+      background:radial-gradient(circle at 40% 60%, #fff6c2, #ff8533 65%, transparent 82%);
+      mix-blend-mode:screen;
+      animation:emberRise 1.05s ease-out infinite;
     }
-    .p1 .flame:nth-child(1) { left:18%; animation-delay:0s }
-    .p1 .flame:nth-child(2) { left:46%; animation-delay:-.45s }
-    .p1 .flame:nth-child(3) { left:72%; animation-delay:-.9s }
+    .p1 .flame:nth-child(1) { left:28%; animation-delay:0s }
+    .p1 .flame:nth-child(2) { left:46%; bottom:52%; width:15%; animation-delay:-.35s }
+    .p1 .flame:nth-child(3) { left:62%; animation-delay:-.7s }
     @keyframes fireFlicker {
-      from { transform:scale(.95) rotate(-2deg); opacity:.72 }
-      to { transform:scale(1.14) rotate(3deg); opacity:1 }
+      from { transform:scale(.94) translateY(1px); opacity:.55 }
+      to { transform:scale(1.06) translateY(-2px); opacity:.95 }
     }
     @keyframes emberRise {
       0% { transform:translateY(0) rotate(-45deg) scale(.55); opacity:0 }
       25% { opacity:.95 }
-      100% { transform:translateY(-220%) rotate(-35deg) scale(1.1); opacity:0 }
+      100% { transform:translateY(-150%) rotate(-32deg) scale(1.05); opacity:0 }
     }
 
-    /* Shining / Radiant Cloud power (Cirrus) */
+    /* Shining / Radiant Cloud power (Cirrus — ONLY mascot with outward shine & sparks) */
+    .p2 { inset:-18%; overflow:visible }
     .p2::before {
-      background:radial-gradient(circle, #fff3c499 0%, #6be8ff55 40%, #ff9ce333 58%, transparent 74%);
+      background:radial-gradient(circle, #fff3c48c 0%, #6be8ff4d 40%, #ff9ce32b 58%, transparent 74%);
       animation:shinePulse 2.4s ease-in-out infinite;
     }
     .p2::after {
-      inset:-8%;
+      inset:-6%;
       background:repeating-conic-gradient(from 0deg, #ffffff4d 0deg 8deg, transparent 8deg 45deg);
-      -webkit-mask-image:radial-gradient(circle, transparent 34%, black 52%, transparent 74%);
-      mask-image:radial-gradient(circle, transparent 34%, black 52%, transparent 74%);
+      -webkit-mask-image:radial-gradient(circle, transparent 32%, black 50%, transparent 74%);
+      mask-image:radial-gradient(circle, transparent 32%, black 50%, transparent 74%);
       animation:spinSlow 9s linear infinite;
     }
     .p2 .glint {
       position:absolute;
-      width:18%;
+      width:17%;
       aspect-ratio:1;
       background:#fff9d6;
       clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
-      animation:twinkleStar 1.8s ease-in-out infinite;
+      animation:twinkleStar 1.6s ease-in-out infinite;
     }
-    .p2 .glint:nth-child(1) { top:10%; left:16%; animation-delay:0s }
-    .p2 .glint:nth-child(2) { top:14%; right:12%; animation-delay:-.9s }
+    .p2 .glint:nth-child(1) { top:8%; left:14%; animation-delay:0s }
+    .p2 .glint:nth-child(2) { top:12%; right:10%; animation-delay:-.55s }
+    .p2 .glint:nth-child(3) { bottom:14%; right:18%; width:13%; animation-delay:-1.1s }
+    .mascot.powered .p2 { transform:scale(1.2) }
     @keyframes shinePulse {
-      0%, 100% { transform:scale(.96); opacity:.68 }
+      0%, 100% { transform:scale(.95); opacity:.68 }
       50% { transform:scale(1.16); opacity:1 }
     }
     @keyframes twinkleStar {
-      0%, 100% { transform:scale(.4) rotate(0deg); opacity:.2 }
-      50% { transform:scale(1.15) rotate(45deg); opacity:1 }
+      0%, 100% { transform:scale(.35) rotate(0deg); opacity:.2 }
+      50% { transform:scale(1.18) rotate(45deg); opacity:1 }
     }
 
-    /* Holo / Cryo Bot power (Skipper) */
+    /* Holo on-body visor sweep (Skipper) */
+    .p3 { inset:14%; -webkit-mask-image:radial-gradient(circle, black 48%, transparent 72%); mask-image:radial-gradient(circle, black 48%, transparent 72%) }
     .p3::before {
-      background:radial-gradient(circle, #7bd8ff88 0%, #6366f13d 44%, transparent 72%);
-      animation:shinePulse 2.2s ease-in-out infinite;
-    }
-    .p3::after {
-      inset:8%;
-      border:2px dashed #67e8f988;
-      animation:spinSlow 5.5s linear infinite reverse;
+      background:linear-gradient(115deg, transparent 30%, #99f6ff99 48%, #ffffffaa 52%, transparent 68%);
+      mix-blend-mode:screen;
+      animation:bodySheen 2.4s ease-in-out infinite;
     }
 
-    /* Aqua Ripple power (Milo) */
+    /* Aqua on-body sheen (Milo) */
+    .p4 { inset:16%; -webkit-mask-image:radial-gradient(circle, black 45%, transparent 70%); mask-image:radial-gradient(circle, black 45%, transparent 70%) }
     .p4::before {
-      background:radial-gradient(circle, #6ef3e688 0%, #38bdf838 45%, transparent 72%);
-      animation:shinePulse 2.6s ease-in-out infinite;
-    }
-    .p4::after {
-      inset:10%;
-      border:2px solid #7cf5ea88;
-      animation:aquaRipple 2.2s ease-out infinite;
-    }
-    @keyframes aquaRipple {
-      0% { transform:scale(.68); opacity:.85 }
-      100% { transform:scale(1.25); opacity:0 }
+      background:radial-gradient(circle at 38% 36%, #e0ffff88 0%, #5eead444 38%, transparent 68%);
+      mix-blend-mode:screen;
+      animation:ghostBreath 2.4s ease-in-out infinite;
     }
 
-    /* Electric Lightning power (Volt) */
-    .p5::before {
-      background:radial-gradient(circle, #5ceeffaa 0%, #0ea5e952 42%, transparent 72%);
-      animation:electricGlow .32s steps(2, end) infinite;
-    }
-    .p5 .bolt-ring {
+    /* Electric on-body crackling arcs (Volt) */
+    .p5 { inset:12%; overflow:visible }
+    .p5 .bolt-body {
       position:absolute;
-      inset:-4%;
-      width:108%;
-      height:108%;
-      overflow:visible;
-      color:#b8fbff;
-      animation:electricZap .48s steps(3, end) infinite;
+      inset:0;
+      width:100%;
+      height:100%;
+      color:#d9feff;
+      mix-blend-mode:screen;
     }
-    @keyframes electricGlow {
-      0% { transform:scale(.96); opacity:.72 }
-      100% { transform:scale(1.14); opacity:1 }
-    }
-    @keyframes electricZap {
-      0% { transform:rotate(0deg) scale(1); opacity:.95 }
-      33% { transform:rotate(38deg) scale(1.08); opacity:.6 }
-      66% { transform:rotate(-24deg) scale(1.03); opacity:1 }
-      100% { transform:rotate(12deg) scale(.98); opacity:.78 }
+    .p5 .arc-a { transform-origin:50% 50%; animation:voltSnap .42s steps(2, end) infinite }
+    .p5 .arc-b { transform-origin:50% 50%; animation:voltSnap .36s steps(2, end) -.18s infinite }
+    @keyframes voltSnap {
+      0% { opacity:1; transform:scale(1) }
+      50% { opacity:.18; transform:scale(.96) }
+      100% { opacity:.95; transform:scale(1.04) }
     }
     @keyframes spinSlow {
       from { transform:rotate(0deg) }
@@ -882,7 +856,7 @@
       .demo-top button.booped .character, .project-list button[aria-pressed=true] strong::before,
       .footer-glow, .footer-waves .wave-a, .footer-waves .wave-b, .footer-dots i,
       .showcase.switching, .mini-spark, .power::before, .power::after,
-      .power .wisp, .power .flame, .power .glint, .power .bolt-ring { animation:none !important }
+      .power .flame, .power .glint, .power .arc-a, .power .arc-b { animation:none !important }
       .cta::after { display:none }
     }
   </style>
@@ -1434,15 +1408,15 @@
     }
     function powerLayer(id) {
       switch (id) {
-        case 0: return '<span class="power p0" aria-hidden="true"><i class="wisp"></i><i class="wisp"></i></span>';
         case 1: return '<span class="power p1" aria-hidden="true"><i class="flame"></i><i class="flame"></i><i class="flame"></i></span>';
-        case 2: return '<span class="power p2" aria-hidden="true"><i class="glint"></i><i class="glint"></i></span>';
-        case 5: return '<span class="power p5" aria-hidden="true"><svg class="bolt-ring" viewBox="0 0 100 100" fill="none"><path d="M52 2 45 14h7l-6 11M97 48 85 43l2 7-11-3M48 98l7-12h-7l6-11M3 52l12 5-2-7 11 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+        case 2: return '<span class="power p2" aria-hidden="true"><i class="glint"></i><i class="glint"></i><i class="glint"></i></span>';
+        case 5: return '<span class="power p5" aria-hidden="true"><svg class="bolt-body" viewBox="0 0 100 100" fill="none"><g class="arc-a"><path d="M34 40 43 49 36 56 47 67M66 39 58 49 65 55 56 66" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g><g class="arc-b"><path d="M46 25 51 35 45 41 53 49M28 57 38 62 34 70M72 58 63 63 68 71" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span>';
         default: return '<span class="power p' + id + '" aria-hidden="true"></span>';
       }
     }
     function miniBurst(actor, count=5) {
-      if (still() || cast.childElementCount > 44) return;
+      // Only the glowing mascot (Cirrus) sparks outward.
+      if (actor.id !== 2 || still() || cast.childElementCount > 44) return;
       for (let i = 0; i < count; i++) {
         const star = document.createElement('i');
         const angle = (Math.PI * 2 * i) / count + actor.seed + Math.random() * .5;
@@ -1506,6 +1480,7 @@
       if (!actor.face) return;
       if (staticMode) {
         actor.face.style.transform = '';
+        if (actor.power) actor.power.style.transform = '';
         if (actor.phased) { actor.button.style.opacity = ''; actor.phased = false; }
         return;
       }
@@ -1580,8 +1555,10 @@
         }
       }
 
-      actor.face.style.transform =
+      const bodyTx =
         'translateY(' + cyOffset.toFixed(2) + 'px) rotate(' + crot.toFixed(2) + 'deg) scale(' + cx.toFixed(3) + ',' + cy.toFixed(3) + ')';
+      actor.face.style.transform = bodyTx;
+      if (actor.power) actor.power.style.transform = bodyTx;
     }
     function getAvoidBoxes() {
       const boxes = [];
@@ -1610,7 +1587,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'mascot';
-      button.innerHTML = powerLayer(id) + character(id);
+      button.innerHTML = character(id) + powerLayer(id);
       const name = models[id].name;
       button.setAttribute('aria-label', name + ' — drag to move, or tap to blink and split into three mascots');
       button.title = 'Drag ' + name + ' to move, or tap to split';
@@ -1622,6 +1599,7 @@
       const actor = {
         uid, id, generation, button,
         face: button.querySelector('.character'),
+        power: button.querySelector('.power'),
         x, y, vx, vy, heading, turnRate: 0,
         diameter: 0,
         born: tCur, seed, popIn, boopTime: -1,
