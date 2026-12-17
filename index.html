@@ -56,11 +56,16 @@
     .stage {
       position: relative;
       isolation: isolate;
+      contain: layout style;
       display: flex;
       flex-direction: column;
       min-height: min(100svh, 71rem);
       overflow: hidden;
       background: linear-gradient(#09131f 35%, #0b3548 67%, #46dcec 87%, white 98%);
+    }
+    .stage.offscreen *, .stage.offscreen *::before, .stage.offscreen *::after,
+    footer:not(.in-view) .footer-fx *, footer:not(.in-view) .footer-fx *::before {
+      animation-play-state: paused !important;
     }
     #horizon, .sky, #spectrum, .atmosphere { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
     .sky { z-index: -4 }
@@ -252,30 +257,188 @@
       aspect-ratio:1;
       width:var(--diameter);
       border-radius:50%;
+      contain:layout style;
       pointer-events:auto;
       cursor:grab;
       touch-action:none;
       -webkit-tap-highlight-color:transparent;
       user-select:none;
-      will-change:transform;
+      will-change:transform, opacity;
     }
-    .mascot::before {
+    /* GPU-composited elemental power layers (transform + opacity only, zero blur/drop-shadow thrash). */
+    .power {
+      position:absolute;
+      inset:-22%;
+      border-radius:50%;
+      pointer-events:none;
+      transform-origin:center;
+      transition:transform .25s var(--ease), opacity .25s var(--ease);
+      will-change:transform, opacity;
+    }
+    .power::before, .power::after {
       content:"";
       position:absolute;
-      inset:-16%;
-      border-radius:50%;
-      background:radial-gradient(circle, var(--glow, #65edf2) 0%, color-mix(in srgb, var(--glow, #65edf2) 45%, transparent) 38%, transparent 72%);
-      opacity:var(--aura, .34);
-      filter:blur(10px);
+      inset:0;
+      border-radius:inherit;
       pointer-events:none;
-      transform:scale(var(--aura-scale, 1));
-      transition:opacity .24s var(--ease);
     }
+    .mascot:hover .power, .mascot.dragging .power, .mascot.powered .power {
+      transform:scale(1.26);
+    }
+
+    /* Ghostly spectral power (Nyx) */
+    .p0::before {
+      background:radial-gradient(circle, #b47cff88 0%, #7c3aed40 42%, transparent 72%);
+      animation:ghostBreath 2.8s ease-in-out infinite;
+    }
+    .p0::after {
+      inset:10%;
+      border:2px dashed #c4b5fd66;
+      animation:spinSlow 7s linear infinite;
+    }
+    .p0 .wisp {
+      position:absolute;
+      width:18%;
+      aspect-ratio:1;
+      border-radius:50%;
+      background:radial-gradient(circle, #e9d5ff 0%, #a855f7 55%, transparent 75%);
+      animation:wispOrbit 3.4s linear infinite;
+    }
+    .p0 .wisp:nth-child(2) { animation-delay:-1.7s; width:14%; opacity:.8 }
+    @keyframes ghostBreath {
+      0%, 100% { transform:scale(.94); opacity:.55 }
+      50% { transform:scale(1.16); opacity:.92 }
+    }
+    @keyframes wispOrbit {
+      from { transform:rotate(0deg) translateX(220%) scale(.85); opacity:.45 }
+      50% { transform:rotate(180deg) translateX(245%) scale(1.15); opacity:.95 }
+      to { transform:rotate(360deg) translateX(220%) scale(.85); opacity:.45 }
+    }
+
+    /* Fire power (Ember) */
+    .p1::before {
+      background:radial-gradient(circle, #ffae42a8 0%, #ff572255 44%, transparent 72%);
+      animation:fireFlicker .55s ease-in-out infinite alternate;
+    }
+    .p1::after {
+      inset:8%;
+      background:conic-gradient(from 0deg, #ff7a2f44, transparent 22%, #ffd16655 42%, transparent 65%, #ff572244 85%, transparent);
+      -webkit-mask-image:radial-gradient(circle, transparent 36%, black 50%, transparent 72%);
+      mask-image:radial-gradient(circle, transparent 36%, black 50%, transparent 72%);
+      animation:spinSlow 4.2s linear infinite;
+    }
+    .p1 .flame {
+      position:absolute;
+      bottom:28%;
+      width:14%;
+      aspect-ratio:1;
+      border-radius:50% 50% 50% 0;
+      background:radial-gradient(circle at 40% 60%, #fff3b0, #ff7b29 65%, transparent 80%);
+      animation:emberRise 1.3s ease-out infinite;
+    }
+    .p1 .flame:nth-child(1) { left:18%; animation-delay:0s }
+    .p1 .flame:nth-child(2) { left:46%; animation-delay:-.45s }
+    .p1 .flame:nth-child(3) { left:72%; animation-delay:-.9s }
+    @keyframes fireFlicker {
+      from { transform:scale(.95) rotate(-2deg); opacity:.72 }
+      to { transform:scale(1.14) rotate(3deg); opacity:1 }
+    }
+    @keyframes emberRise {
+      0% { transform:translateY(0) rotate(-45deg) scale(.55); opacity:0 }
+      25% { opacity:.95 }
+      100% { transform:translateY(-220%) rotate(-35deg) scale(1.1); opacity:0 }
+    }
+
+    /* Shining / Radiant Cloud power (Cirrus) */
+    .p2::before {
+      background:radial-gradient(circle, #fff3c499 0%, #6be8ff55 40%, #ff9ce333 58%, transparent 74%);
+      animation:shinePulse 2.4s ease-in-out infinite;
+    }
+    .p2::after {
+      inset:-8%;
+      background:repeating-conic-gradient(from 0deg, #ffffff4d 0deg 8deg, transparent 8deg 45deg);
+      -webkit-mask-image:radial-gradient(circle, transparent 34%, black 52%, transparent 74%);
+      mask-image:radial-gradient(circle, transparent 34%, black 52%, transparent 74%);
+      animation:spinSlow 9s linear infinite;
+    }
+    .p2 .glint {
+      position:absolute;
+      width:18%;
+      aspect-ratio:1;
+      background:#fff9d6;
+      clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+      animation:twinkleStar 1.8s ease-in-out infinite;
+    }
+    .p2 .glint:nth-child(1) { top:10%; left:16%; animation-delay:0s }
+    .p2 .glint:nth-child(2) { top:14%; right:12%; animation-delay:-.9s }
+    @keyframes shinePulse {
+      0%, 100% { transform:scale(.96); opacity:.68 }
+      50% { transform:scale(1.16); opacity:1 }
+    }
+    @keyframes twinkleStar {
+      0%, 100% { transform:scale(.4) rotate(0deg); opacity:.2 }
+      50% { transform:scale(1.15) rotate(45deg); opacity:1 }
+    }
+
+    /* Holo / Cryo Bot power (Skipper) */
+    .p3::before {
+      background:radial-gradient(circle, #7bd8ff88 0%, #6366f13d 44%, transparent 72%);
+      animation:shinePulse 2.2s ease-in-out infinite;
+    }
+    .p3::after {
+      inset:8%;
+      border:2px dashed #67e8f988;
+      animation:spinSlow 5.5s linear infinite reverse;
+    }
+
+    /* Aqua Ripple power (Milo) */
+    .p4::before {
+      background:radial-gradient(circle, #6ef3e688 0%, #38bdf838 45%, transparent 72%);
+      animation:shinePulse 2.6s ease-in-out infinite;
+    }
+    .p4::after {
+      inset:10%;
+      border:2px solid #7cf5ea88;
+      animation:aquaRipple 2.2s ease-out infinite;
+    }
+    @keyframes aquaRipple {
+      0% { transform:scale(.68); opacity:.85 }
+      100% { transform:scale(1.25); opacity:0 }
+    }
+
+    /* Electric Lightning power (Volt) */
+    .p5::before {
+      background:radial-gradient(circle, #5ceeffaa 0%, #0ea5e952 42%, transparent 72%);
+      animation:electricGlow .32s steps(2, end) infinite;
+    }
+    .p5 .bolt-ring {
+      position:absolute;
+      inset:-4%;
+      width:108%;
+      height:108%;
+      overflow:visible;
+      color:#b8fbff;
+      animation:electricZap .48s steps(3, end) infinite;
+    }
+    @keyframes electricGlow {
+      0% { transform:scale(.96); opacity:.72 }
+      100% { transform:scale(1.14); opacity:1 }
+    }
+    @keyframes electricZap {
+      0% { transform:rotate(0deg) scale(1); opacity:.95 }
+      33% { transform:rotate(38deg) scale(1.08); opacity:.6 }
+      66% { transform:rotate(-24deg) scale(1.03); opacity:1 }
+      100% { transform:rotate(12deg) scale(.98); opacity:.78 }
+    }
+    @keyframes spinSlow {
+      from { transform:rotate(0deg) }
+      to { transform:rotate(360deg) }
+    }
+
     .mascot .character {
       width:100%; position:relative;
-      filter:drop-shadow(0 .45rem .8rem color-mix(in srgb,var(--ink) 26%,transparent))
-             drop-shadow(0 0 calc(9px + var(--glow-boost, 0px)) color-mix(in srgb, var(--glow, #65edf2) 64%, transparent));
-      transition:scale .17s var(--ease), filter .2s var(--ease);
+      filter:drop-shadow(0 .55rem .8rem #06132052);
+      transition:scale .17s var(--ease);
       transform-origin:center;
       will-change:transform;
     }
@@ -285,12 +448,7 @@
     .mascot:focus-visible { outline-color:var(--cream); z-index:2 }
     .mascot:not(.dragging):active .character { scale:.94 }
     .mascot.dragging { cursor:grabbing; z-index:4 }
-    .mascot.dragging::before { opacity:.72; transform:scale(1.22) }
-    .mascot.dragging .character {
-      scale:1.1;
-      filter:drop-shadow(0 1.05rem 1.35rem color-mix(in srgb,var(--ink) 38%,transparent))
-             drop-shadow(0 0 18px var(--glow, #65edf2));
-    }
+    .mascot.dragging .character { scale:1.11 }
     .mascot.popping .character { animation:squeeze .32s ease-in both }
     @keyframes squeeze {
       0% { transform:scale(1) }
@@ -723,7 +881,8 @@
       .try .icon, .film-toggle[data-playing=true], .demo-top button .character,
       .demo-top button.booped .character, .project-list button[aria-pressed=true] strong::before,
       .footer-glow, .footer-waves .wave-a, .footer-waves .wave-b, .footer-dots i,
-      .showcase.switching, .mini-spark { animation:none !important }
+      .showcase.switching, .mini-spark, .power::before, .power::after,
+      .power .wisp, .power .flame, .power .glint, .power .bolt-ring { animation:none !important }
       .cta::after { display:none }
     }
   </style>
@@ -750,7 +909,7 @@
       <canvas id="horizon"></canvas>
       <i class="atmosphere"></i>
     </figure>
-    <svg id="spectrum" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+    <canvas id="spectrum" aria-hidden="true"></canvas>
     <header class="bar">
       <a href="#home" class="brand" aria-label="Slate home">
         <svg class="logo" aria-hidden="true"><use href="#mark"/></svg>Slate
@@ -967,14 +1126,21 @@
       [.335,.045,.138], [.465,.051,.175], [.559,.042,.188], [.683,.026,.114],
       [.763,.026,.195], [.862,.025,.112], [.943,.038,.15], [1,.014,.072]
     ];
-    let bands = [];
+    let bands = [], spectrumW = 0, spectrumH = 0;
+    const sctx = spectrum.getContext('2d');
     function drawSpectrum(width, height) {
+      spectrumW = width;
+      spectrumH = height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      spectrum.width = Math.max(1, Math.round(width * dpr));
+      spectrum.height = Math.max(1, Math.round(height * dpr));
+      if (sctx) sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
       const phone = width <= 700;
       const count = Math.round(Math.min(204, Math.max(73, width / (phone ? 5.5 : 9.25))));
       const step = width / count;
       const pitch = Math.min(step * 1.04, height * .0158);
       const size = Math.min(step, pitch) * (phone ? .55 : .525);
-      const fragment = document.createDocumentFragment();
       bands = Array.from({length: count}, (_, i) => {
         const x = (i + .5) / count;
         const centerDistance = Math.abs(x - .514);
@@ -988,7 +1154,8 @@
         const rest = Math.max(3, Math.round(rise * height / pitch * (phone ? 1.02 : 1.09)));
         return {
           x, rest, base: height * baseline, delay: centerDistance * .56,
-          intensity: .77 + .23 * noise(i + 12), dots: [], shown: rest
+          intensity: .77 + .23 * noise(i + 12),
+          xPx: x * width - size / 2, size, yPx: [], fills: [], shown: rest
         };
       });
 
@@ -1008,18 +1175,23 @@
               if (near) { source = near; break }
             }
           }
-          const dot = document.createElementNS(spectrum.namespaceURI, 'rect');
-          dot.setAttribute('x', (band.x * width - size / 2).toFixed(2));
-          dot.setAttribute('y', (band.base - pitch * row).toFixed(2));
-          dot.setAttribute('width', size.toFixed(2));
-          dot.setAttribute('height', size.toFixed(2));
-          dot.setAttribute('fill', rowTint(source, row));
-          if (row >= band.rest) dot.style.display = 'none';
-          band.dots.push(dot);
-          fragment.append(dot);
+          band.yPx.push(band.base - pitch * row);
+          band.fills.push(rowTint(source, row));
         }
       });
-      spectrum.replaceChildren(fragment);
+      paintSpectrum();
+    }
+    function paintSpectrum() {
+      if (!sctx) return;
+      sctx.clearRect(0, 0, spectrumW, spectrumH);
+      for (let i = 0; i < bands.length; i++) {
+        const band = bands[i];
+        const sz = band.size;
+        for (let row = 0; row < band.shown; row++) {
+          sctx.fillStyle = band.fills[row];
+          sctx.fillRect(band.xPx, band.yPx[row], sz, sz);
+        }
+      }
     }
     function fit() {
       const { clientWidth, clientHeight } = stage;
@@ -1053,17 +1225,19 @@
       const level = speech(t);
       const strength = level.toFixed(3);
       if (dialogMic) dialogMic.style.setProperty('--voice', strength);
-      bands.forEach((band, i) => {
+      let dirty = false;
+      for (let i = 0; i < bands.length; i++) {
+        const band = bands[i];
         const energy = speech(t - band.delay);
         const resonance = .5 + .5 * Math.sin(i * .62 + t * 2.2 + Math.sin(i * .21 - t * 1.7));
         const swing = Math.round(energy * (7 * resonance - 2.25));
         const rows = Math.max(1, band.rest + Math.min(4, swing));
-        if (rows === band.shown) return;
-        for (let j = Math.min(rows, band.shown); j < Math.max(rows, band.shown); j++) {
-          band.dots[j].style.display = j < rows ? '' : 'none';
+        if (rows !== band.shown) {
+          band.shown = rows;
+          dirty = true;
         }
-        band.shown = rows;
-      });
+      }
+      if (dirty) paintSpectrum();
     }
 
     const models = [
@@ -1130,7 +1304,7 @@
     const still = () => paused || motionPreference.matches;
     const now = () => (clock.currentTime ?? 0) / 1000;
     const maxFlock = () => compact ? 8 : 12;
-    const mascotActions = ['hop', 'twirl', 'wiggle', 'dash', 'pulse'];
+    const mascotActions = ['hop', 'twirl', 'wiggle', 'dash', 'surge', 'phase'];
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -1258,12 +1432,21 @@
       if (fieldWidth > pad * 2) actor.x = Math.max(pad, Math.min(fieldWidth - pad, actor.x));
       if (fieldHeight > pad * 2) actor.y = Math.max(pad, Math.min(fieldHeight - pad, actor.y));
     }
-    function miniBurst(actor, count=4) {
-      if (still()) return;
+    function powerLayer(id) {
+      switch (id) {
+        case 0: return '<span class="power p0" aria-hidden="true"><i class="wisp"></i><i class="wisp"></i></span>';
+        case 1: return '<span class="power p1" aria-hidden="true"><i class="flame"></i><i class="flame"></i><i class="flame"></i></span>';
+        case 2: return '<span class="power p2" aria-hidden="true"><i class="glint"></i><i class="glint"></i></span>';
+        case 5: return '<span class="power p5" aria-hidden="true"><svg class="bolt-ring" viewBox="0 0 100 100" fill="none"><path d="M52 2 45 14h7l-6 11M97 48 85 43l2 7-11-3M48 98l7-12h-7l6-11M3 52l12 5-2-7 11 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+        default: return '<span class="power p' + id + '" aria-hidden="true"></span>';
+      }
+    }
+    function miniBurst(actor, count=5) {
+      if (still() || cast.childElementCount > 44) return;
       for (let i = 0; i < count; i++) {
         const star = document.createElement('i');
         const angle = (Math.PI * 2 * i) / count + actor.seed + Math.random() * .5;
-        const distance = actor.diameter * (.45 + .28 * Math.random());
+        const distance = actor.diameter * (.5 + .34 * Math.random());
         star.className = 'spark';
         star.setAttribute('aria-hidden', 'true');
         star.style.left = actor.x + 'px';
@@ -1271,19 +1454,23 @@
         star.style.background = models[actor.id].glow;
         star.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
         star.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
-        star.style.setProperty('--spark-size', (6 + 6 * Math.random()) + 'px');
+        star.style.setProperty('--spark-size', (7 + 7 * Math.random()) + 'px');
         cast.append(star);
         setTimeout(() => star.remove(), 620);
       }
     }
     function startMascotAction(actor, t, kind) {
       if (actor.busy || actor.dragging || actor.act) return;
-      const type = kind || mascotActions[(actor.uid + Math.floor(Math.random() * mascotActions.length)) % mascotActions.length];
-      const dur = type === 'pulse' ? .88 : type === 'twirl' ? .76 : type === 'hop' ? .72 : type === 'wiggle' ? .66 : .58;
+      const preferred = actor.id === 0 ? 'phase' : actor.id === 1 ? 'surge' : actor.id === 5 ? 'dash' : null;
+      const type = kind || (preferred && Math.random() < .35 ? preferred : mascotActions[(actor.uid + Math.floor(Math.random() * mascotActions.length)) % mascotActions.length]);
+      const dur = type === 'surge' ? .92 : type === 'hop' ? .84 : type === 'twirl' ? .82 : type === 'phase' ? .85 : type === 'wiggle' ? .76 : .68;
       actor.act = { type, start: t, dur, blinked: false, sparked: false };
+      actor.button.classList.add('powered');
       if (type === 'dash') {
-        actor.vx += Math.cos(actor.heading) * 145;
-        actor.vy += Math.sin(actor.heading) * 145;
+        actor.vx += Math.cos(actor.heading) * 260;
+        actor.vy += Math.sin(actor.heading) * 260;
+      } else if (type === 'phase') {
+        actor.vx += (Math.random() < .5 ? -1 : 1) * 140;
       }
     }
     function applyActorTransform(actor, t) {
@@ -1303,7 +1490,7 @@
       if (!staticMode && actor.boopTime >= 0) {
         const bt = t - actor.boopTime;
         if (bt >= 0 && bt < .26) {
-          const wobble = Math.sin(bt * 36) * Math.exp(-bt * 11) * .13;
+          const wobble = Math.sin(bt * 36) * Math.exp(-bt * 11) * .15;
           scaleX *= 1 + wobble;
           scaleY *= 1 - wobble * .85;
         } else if (bt >= .26) {
@@ -1315,98 +1502,78 @@
       actor.button.style.transform =
         'translate3d(' + left + 'px,' + top + 'px,0) rotate(' + tilt.toFixed(2) + 'deg) scale(' + scaleX.toFixed(3) + ',' + scaleY.toFixed(3) + ')';
 
-      // Inner character breathing, voice pulse, glow aura, and playful actions.
+      // Pure transform/opacity inner character animations (zero filter/layout recalcs).
       if (!actor.face) return;
       if (staticMode) {
         actor.face.style.transform = '';
-        actor.button.style.setProperty('--aura', '.32');
-        actor.button.style.setProperty('--aura-scale', '1');
-        actor.button.style.setProperty('--glow-boost', '0px');
+        if (actor.phased) { actor.button.style.opacity = ''; actor.phased = false; }
         return;
       }
       if (actor.busy) return;
 
-      const breath = Math.sin(t * 2.5 + actor.seed);
+      const breath = Math.sin(t * 2.7 + actor.seed);
       const voice = speech(t - 1.1);
-      let cx = 1 + breath * .026 + voice * .028;
-      let cy = 1 - breath * .022 + voice * .034;
-      let cyOffset = Math.cos(t * 2.1 + actor.seed) * 2.2;
-      let crot = Math.sin(t * 1.45 + actor.seed * 1.9) * 3.5;
-      let aura = .28 + .12 * (.5 + .5 * Math.sin(t * 2.1 + actor.seed)) + voice * .22;
-      let auraScale = 1 + .07 * breath + voice * .14;
-      let glowBoost = voice * 7;
-
-      if (actor.hovered) {
-        aura = Math.max(aura, .62);
-        auraScale = Math.max(auraScale, 1.16);
-        glowBoost += 7;
-      }
-      if (actor.glowBurst >= 0) {
-        const gb = t - actor.glowBurst;
-        if (gb >= 0 && gb < .42) {
-          const flare = 1 - gb / .42;
-          aura += flare * .42;
-          auraScale += flare * .24;
-          glowBoost += flare * 13;
-        } else {
-          actor.glowBurst = -1;
-        }
-      }
+      let cx = 1 + breath * .032 + voice * .035;
+      let cy = 1 - breath * .028 + voice * .04;
+      let cyOffset = Math.cos(t * 2.2 + actor.seed) * 2.8;
+      let crot = Math.sin(t * 1.5 + actor.seed * 1.9) * 4.5;
 
       if (actor.act) {
         const p = (t - actor.act.start) / actor.act.dur;
         if (p >= 1) {
           actor.act = null;
+          actor.button.classList.remove('powered');
+          if (actor.phased) { actor.button.style.opacity = ''; actor.phased = false; }
         } else {
           const env = Math.sin(p * Math.PI);
           switch (actor.act.type) {
             case 'hop': {
               const bounce = Math.abs(Math.sin(p * Math.PI * 2));
-              cyOffset -= bounce * 16;
-              const sq = Math.cos(p * Math.PI * 4) * .12 * (1 - p * .4);
+              cyOffset -= bounce * 36;
+              const sq = Math.cos(p * Math.PI * 4) * .2 * (1 - p * .35);
               cx *= 1 - sq;
               cy *= 1 + sq;
-              aura += env * .35;
-              glowBoost += env * 10;
-              if (!actor.act.blinked && p > .22) { actor.act.blinked = true; blink(actor.face); }
+              if (!actor.act.blinked && p > .2) { actor.act.blinked = true; blink(actor.face); }
+              if (!actor.act.sparked && p > .5) { actor.act.sparked = true; miniBurst(actor, 4); }
               break;
             }
             case 'twirl': {
               const ease = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
               crot += ease * 360;
-              cx *= 1 + env * .14;
-              cy *= 1 + env * .14;
-              aura += env * .42;
-              auraScale += env * .22;
-              glowBoost += env * 11;
-              if (!actor.act.sparked && p > .38) { actor.act.sparked = true; miniBurst(actor, 4); }
+              cx *= 1 + env * .22;
+              cy *= 1 + env * .22;
+              if (!actor.act.sparked && p > .36) { actor.act.sparked = true; miniBurst(actor, 6); }
               break;
             }
             case 'wiggle': {
-              crot += Math.sin(p * Math.PI * 5) * 16 * (1 - p * .5);
-              cx *= 1 + env * .08;
-              cy *= 1 - env * .05;
-              aura += env * .28;
-              glowBoost += env * 8;
+              crot += Math.sin(p * Math.PI * 6) * 25 * (1 - p * .45);
+              cx *= 1 + Math.sin(p * Math.PI * 6) * .12;
+              cy *= 1 - Math.sin(p * Math.PI * 6) * .1;
               if (!actor.act.blinked && p > .18) { actor.act.blinked = true; blink(actor.face); }
               break;
             }
             case 'dash': {
-              cx *= 1 + env * .12;
-              cy *= 1 - env * .08;
-              aura += env * .45;
-              auraScale += env * .25;
-              glowBoost += env * 12;
-              if (!actor.act.sparked && p > .15) { actor.act.sparked = true; miniBurst(actor, 3); }
+              cx *= 1 + env * .22;
+              cy *= 1 - env * .14;
+              crot += (actor.vx >= 0 ? 18 : -18) * env;
+              if (!actor.act.sparked && p > .12) { actor.act.sparked = true; miniBurst(actor, 5); }
               break;
             }
-            case 'pulse': {
-              cx *= 1 + env * .15;
-              cy *= 1 + env * .15;
-              aura += env * .52;
-              auraScale += env * .36;
-              glowBoost += env * 15;
-              if (!actor.act.blinked && p > .3) { actor.act.blinked = true; blink(actor.face); }
+            case 'surge': {
+              const vib = Math.sin(p * Math.PI * 10) * 3;
+              crot += vib;
+              cx *= 1 + env * .24;
+              cy *= 1 + env * .24;
+              if (!actor.act.blinked && p > .25) { actor.act.blinked = true; blink(actor.face); }
+              if (!actor.act.sparked && p > .42) { actor.act.sparked = true; miniBurst(actor, 7); }
+              break;
+            }
+            case 'phase': {
+              actor.phased = true;
+              actor.button.style.opacity = (1 - .68 * env).toFixed(2);
+              cx *= 1 + env * .18;
+              cy *= 1 - env * .1;
+              if (!actor.act.sparked && p > .48) { actor.act.sparked = true; miniBurst(actor, 5); }
               break;
             }
           }
@@ -1415,9 +1582,6 @@
 
       actor.face.style.transform =
         'translateY(' + cyOffset.toFixed(2) + 'px) rotate(' + crot.toFixed(2) + 'deg) scale(' + cx.toFixed(3) + ',' + cy.toFixed(3) + ')';
-      actor.button.style.setProperty('--aura', Math.min(.95, aura).toFixed(2));
-      actor.button.style.setProperty('--aura-scale', auraScale.toFixed(2));
-      actor.button.style.setProperty('--glow-boost', glowBoost.toFixed(1) + 'px');
     }
     function getAvoidBoxes() {
       const boxes = [];
@@ -1446,7 +1610,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'mascot';
-      button.innerHTML = character(id);
+      button.innerHTML = powerLayer(id) + character(id);
       const name = models[id].name;
       button.setAttribute('aria-label', name + ' — drag to move, or tap to blink and split into three mascots');
       button.title = 'Drag ' + name + ' to move, or tap to split';
@@ -1460,10 +1624,10 @@
         face: button.querySelector('.character'),
         x, y, vx, vy, heading, turnRate: 0,
         diameter: 0,
-        born: tCur, seed, popIn, boopTime: -1, glowBurst: -1,
-        act: null,
-        nextAction: tCur + 1.8 + (uid % 4) * 1.15 + Math.random() * 1.6,
-        nextBlink: tCur + 1.4 + Math.random() * 3.2,
+        born: tCur, seed, popIn, boopTime: -1,
+        act: null, phased: false,
+        nextAction: tCur + 1.2 + (uid % 4) * .8 + Math.random() * 1.1,
+        nextBlink: tCur + 1.4 + Math.random() * 2.8,
         lastGreet: -10,
         busy: false, hovered: false, focused: false,
         dragging: false, drag: null, suppressUntil: 0,
@@ -1471,7 +1635,6 @@
       };
       actor.diameter = actorDiameter(actor, base);
       button.style.setProperty('--diameter', actor.diameter + 'px');
-      button.style.setProperty('--glow', models[id].glow);
       clampToField(actor);
 
       button.addEventListener('pointerdown', event => {
@@ -1668,7 +1831,7 @@
         }
         if (!a.act && t >= a.nextAction && !a.hovered) {
           startMascotAction(a, t);
-          a.nextAction = t + 3.4 + Math.random() * 4.6;
+          a.nextAction = t + 1.9 + Math.random() * 2.4;
         }
 
         // Smooth sweeping wander through the open sky/stage.
@@ -1776,8 +1939,12 @@
                 playBounceSound(a, b, impact);
                 a.boopTime = t;
                 b.boopTime = t;
-                a.glowBurst = t;
-                b.glowBurst = t;
+                a.button.classList.add('powered');
+                b.button.classList.add('powered');
+                setTimeout(() => {
+                  if (!a.act) a.button.classList.remove('powered');
+                  if (!b.act) b.button.classList.remove('powered');
+                }, 420);
                 if (impact > 90) {
                   blink(a.face);
                   blink(b.face);
@@ -1927,8 +2094,15 @@
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(entries => {
         onScreen = entries[0].isIntersecting;
+        stage.classList.toggle('offscreen', !onScreen);
         syncMotion();
       }).observe(stage);
+      const footerEl = $('footer');
+      if (footerEl) {
+        new IntersectionObserver(entries => {
+          footerEl.classList.toggle('in-view', entries[0].isIntersecting);
+        }).observe(footerEl);
+      }
     }
     syncMotion();
 
