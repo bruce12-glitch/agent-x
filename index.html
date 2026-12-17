@@ -893,6 +893,74 @@
     const now = () => (clock.currentTime ?? 0) / 1000;
     const maxFlock = () => compact ? 8 : 12;
 
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let lastGlobalBoop = 0;
+    let activeVoices = 0;
+    const pairBoops = new Map();
+    const cuteNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77];
+
+    function unlockAudio() {
+      if (!AudioCtx) return;
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
+
+    function playBounceSound(a, b, impact) {
+      if (!audioCtx || audioCtx.state !== 'running' || activeVoices >= 6) return;
+      const nowMs = performance.now();
+      if (nowMs - lastGlobalBoop < 65) return;
+      const lo = Math.min(a.uid, b.uid), hi = Math.max(a.uid, b.uid);
+      const key = lo + ':' + hi;
+      if (nowMs - (pairBoops.get(key) || 0) < 180) return;
+      if (pairBoops.size > 40) pairBoops.clear();
+      pairBoops.set(key, nowMs);
+      lastGlobalBoop = nowMs;
+
+      const strength = Math.min(1, Math.max(.22, impact / 280));
+      const baseFreq = cuteNotes[(a.id + b.id) % cuteNotes.length];
+      const sizeBoost = (a.generation + b.generation) > 0 ? 1.18 : 1;
+      const f0 = baseFreq * sizeBoost * (.97 + Math.random() * .06);
+
+      const t0 = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const overtone = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const overGain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f0 * .78, t0);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 1.28, t0 + .055);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 1.06, t0 + .15);
+
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(f0 * 1.56, t0);
+      overtone.frequency.exponentialRampToValueAtTime(f0 * 2.12, t0 + .09);
+
+      const vol = .045 + .095 * strength;
+      gain.gain.setValueAtTime(.0001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + .012);
+      gain.gain.exponentialRampToValueAtTime(.0001, t0 + .17);
+
+      overGain.gain.setValueAtTime(.0001, t0);
+      overGain.gain.linearRampToValueAtTime(vol * .22, t0 + .01);
+      overGain.gain.exponentialRampToValueAtTime(.0001, t0 + .09);
+
+      osc.connect(gain);
+      overtone.connect(overGain);
+      overGain.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      activeVoices++;
+      osc.onended = () => { activeVoices = Math.max(0, activeVoices - 1); };
+      osc.start(t0);
+      overtone.start(t0);
+      osc.stop(t0 + .18);
+      overtone.stop(t0 + .1);
+    }
+
     function mascotBaseDiameter() {
       const sh = scene.clientHeight || fieldHeight * .55;
       return Math.min(compact ? fieldWidth * .226 : fieldWidth * .127, sh * .32, 152);
@@ -919,10 +987,21 @@
         scale = .26 + .74 * easeOut + .14 * Math.sin(p * Math.PI);
         if (p >= 1) actor.popIn = false;
       }
+      let scaleX = scale, scaleY = scale;
+      if (!staticMode && actor.boopTime >= 0) {
+        const bt = t - actor.boopTime;
+        if (bt >= 0 && bt < .26) {
+          const wobble = Math.sin(bt * 36) * Math.exp(-bt * 11) * .13;
+          scaleX *= 1 + wobble;
+          scaleY *= 1 - wobble * .85;
+        } else if (bt >= .26) {
+          actor.boopTime = -1;
+        }
+      }
       const left = (actor.x - r).toFixed(2);
       const top = (actor.y - r + floatY).toFixed(2);
       actor.button.style.transform =
-        'translate3d(' + left + 'px,' + top + 'px,0) rotate(' + tilt.toFixed(2) + 'deg) scale(' + scale.toFixed(3) + ')';
+        'translate3d(' + left + 'px,' + top + 'px,0) rotate(' + tilt.toFixed(2) + 'deg) scale(' + scaleX.toFixed(3) + ',' + scaleY.toFixed(3) + ')';
     }
     function getAvoidBoxes() {
       const boxes = [];
@@ -956,13 +1035,14 @@
       button.setAttribute('aria-label', name + ' — drag to move, or tap to blink and split into three mascots');
       button.title = 'Drag ' + name + ' to move, or tap to split';
       const base = mascotBaseDiameter();
-      const seed = serial++ * 2.39996;
+      const uid = serial++;
+      const seed = uid * 2.39996;
       const heading = Math.hypot(vx, vy) > 1 ? Math.atan2(vy, vx) : (seed % (Math.PI * 2));
       const actor = {
-        id, generation, button,
+        uid, id, generation, button,
         x, y, vx, vy, heading, turnRate: 0,
         diameter: 0,
-        born: now(), seed, popIn,
+        born: now(), seed, popIn, boopTime: -1,
         busy: false, hovered: false, focused: false,
         dragging: false, drag: null, suppressUntil: 0,
         freeUntil: 0
@@ -1249,7 +1329,13 @@
             const rvy = b.vy - a.vy;
             const vn = rvx * nx + rvy * ny;
             if (vn < 0) {
-              const jImpulse = -vn * .88;
+              const impact = -vn;
+              if (impact > 16) {
+                playBounceSound(a, b, impact);
+                a.boopTime = t;
+                b.boopTime = t;
+              }
+              const jImpulse = impact * .88;
               if (a.dragging && !b.dragging) {
                 b.vx += nx * jImpulse * 1.4;
                 b.vy += ny * jImpulse * 1.4;
